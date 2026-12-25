@@ -39,8 +39,12 @@ SHA-256 of the UF2 (13,824 bytes)
 
 ## Building locally
 
-With CMake, the Arm embedded GCC toolchain and Pico SDK 2.1.1 installed,
-set PICO_SDK_PATH to the SDK checkout and run from the project directory.
+The Windows PowerShell 5.1 build completed all 66 Ninja steps with Pico SDK
+2.3.0, Arm GCC 15.2.1 and picotool 2.3.0. The GitHub Actions build uses
+SDK 2.1.1, so the local UF2 may have a different checksum.
+
+With CMake and the Arm toolchain on your PATH and `PICO_SDK_PATH` set to
+the SDK checkout, run these commands from the project directory.
 
 ```sh
 cmake -S . -B build -DPICO_BOARD=pico2_w
