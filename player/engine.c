@@ -15,9 +15,9 @@ typedef struct {
     Action actions[4];
 } Profile;
 #include "catalog.h"
-#define N ((int)(sizeof profiles/sizeof *profiles))
+#include "sd_profiles.h"
 #include <stdatomic.h>
-static U enabled[N], found[N], thru, live;
+static U enabled[LIMIT], found[LIMIT], thru, live;
 static _Atomic U program[16], dirty=1;
 static int selected, action, page, playing, scanning, probe, answered;
 static uint32_t deadline;
@@ -28,14 +28,14 @@ static void send(const U *b,int n){ while(n--) din_byte(*b++); }
 static int route(int ch){
     int best=-1;
     for(int i=0;i<N;i++)
-        if(enabled[i] && (profiles[i].mask & (1u<<ch)) &&
-           (best<0 || profiles[i].priority>profiles[best].priority)) best=i;
+        if(enabled[i] && (profile_at(i)->mask & (1u<<ch)) &&
+           (best<0 || profile_at(i)->priority>profile_at(best)->priority)) best=i;
     return best;
 }
 static void channel(U s,U a,U b){
     int ch=s&15, i=route(ch);
     if(i<0) return;
-    const Profile *p=profiles+i;
+    const Profile *p=profile_at(i);
     U type=s&240;
     if(type==192){
         if(!strcmp(p->role,"drums")) return;
@@ -61,23 +61,25 @@ static void stop(void){
 }
 static void detect(int i,U id){
     enabled[i]=found[i]=answered=dirty=1;
-    snprintf(notice,41,"ID %02X %s",id,profiles[i].name);
+    snprintf(notice,41,"ID %02X %s",id,profile_at(i)->name);
 }
 static void identify(U *b,int n){
     if(!scanning || n<6) return;
     if(b[1]==126 && b[3]==6 && b[4]==2 && n==(b[5]?15:17)){
         int len=n-10;
         for(int i=0;i<N;i++)
-            if(profiles[i].len==len && !memcmp(b+5,profiles[i].key,len)){
+            if(profile_at(i)->len==len && !memcmp(b+5,profile_at(i)->key,len)){
                 detect(i,b[2]); return;
             }
+        int slot=load_local(b+5,len,b[2]);
+        if(slot>=0){detect(slot,b[2]);return;}
         answered=dirty=1;
         int pos=snprintf(unknown,41,"ID %02X KEY",b[2]);
         for(int j=0;j<len;j++) pos+=snprintf(unknown+pos,41-pos," %02X",b[5+j]);
         return;
     }
     for(int i=0;i<N;i++){
-        const Packet *r=&profiles[i].reply;
+        const Packet *r=&profile_at(i)->reply;
         if(!r->n || n<r->n+4 || memcmp(b,r->b,r->n)) continue;
         /* Yamaha single-packet ID dump, 14-bit length and 7-bit checksum. */
         int k=r->n, size=b[k]*128+b[k+1], sum=0;
@@ -109,9 +111,9 @@ static void receive(U b){
 static void tick(void){
     uint32_t now=now_ms();
     if(scanning && (int32_t)(now-deadline)>=0){
-        while(probe<N && !profiles[probe].probe.n) probe++;
+        while(probe<N && !profile_at(probe)->probe.n) probe++;
         if(probe<N){
-            const Packet *p=&profiles[probe++].probe;
+            const Packet *p=&profile_at(probe++)->probe;
             send(p->b,p->n); deadline=now+800;
         } else {
             scanning=0; dirty=1;
@@ -120,7 +122,7 @@ static void tick(void){
     }
 }
 static void key(int c){
-    const Profile *p=profiles+selected;
+    const Profile *p=profile_at(selected);
     dirty=1;
     switch(c){
     case 'X': stop(); break;
@@ -128,6 +130,10 @@ static void key(int c){
         static const U request[]={240,126,127,6,1,247};
         stop();
         for(int i=0;i<N;i++) if(found[i]) enabled[i]=found[i]=0;
+        memset(enabled+BUILT,0,EXTRA);
+        memset(found+BUILT,0,EXTRA);
+        extras=0;
+        if(selected>=BUILT)selected=action=0;
         used=half=status=probe=answered=0;
         unknown[0]=0;
         strcpy(notice,"SCANNING MIDI RETURN...");
@@ -155,7 +161,7 @@ static void key(int c){
 static char screen[30][41];
 #define ROW(i,...) snprintf(screen[i],41,__VA_ARGS__)
 static void draw(void){
-    const Profile *p=profiles+selected;
+    const Profile *p=profile_at(selected);
     dirty=0;
     memset(screen,0,sizeof screen);
     ROW(0," PICOMIDI   %s   OUT2 THRU %s",scanning?"SCAN":live?"LIVE":playing?"PLAY":"STOP",thru?"ON":"OFF");
@@ -170,15 +176,15 @@ static void draw(void){
         for(int j=0;j<16;j++){
             int i=route(j);
             if(i<0) ROW(j+8,"%02d   -",j+1);
-            else ROW(j+8,"%02d   %-20s   %02u  %03u",j+1,profiles[i].name,
-                     profiles[i].channel?profiles[i].channel:(unsigned)j+1,program[j]);
+            else ROW(j+8,"%02d   %-20s   %02u  %03u",j+1,profile_at(i)->name,
+                     profile_at(i)->channel?profile_at(i)->channel:(unsigned)j+1,program[j]);
         }
     } else if(page==1){
         const char *details[]={p->role,p->voices,p->controls,p->sysex};
         for(int i=0;i<4;i++)
             for(int j=0;j<4 && j*39<(int)strlen(details[i]);j++)
                 ROW(8+i*4+j,"%.39s",details[i]+39*j);
-    } else for(int i=0;i<N;i++)
-        ROW(8+i,"%c %-20s %s",selected==i?'>':' ',profiles[i].name,
+    } else for(int i=0;i<N && i<16;i++)
+        ROW(8+i,"%c %-20s %s",selected==i?'>':' ',profile_at(i)->name,
             enabled[i]?(found[i]?"AUTO":"MANUAL"):"OFF");
 }

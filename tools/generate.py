@@ -60,7 +60,7 @@ def profile(p):
 
 def generate():
     files=sorted((root/'profiles').glob('*.json'))
-    check(0<len(files)<=16)
+    check(0<len(files)<=13)
     print('static const Profile profiles[]={')
     for f in files:
         print(profile(json.loads(f.read_text())),',')

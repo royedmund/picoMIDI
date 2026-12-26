@@ -10,5 +10,7 @@ git -C "$work" fetch --depth=1 origin 3823e6216a59716bbddf589b93293d6daec8c1fd
 git -C "$work" checkout -q --detach FETCH_HEAD
 cd "$work"
 python3 "$DIN_HOME/tools/overlay.py" prepare
-bash Build-XEGS.sh --image
+bash Build-XEGS.sh --image | tee "$work/image.log"
+export_image=$(sed -n "s/^PASS image verified release //p" "$work/image.log")
+"${HOME}/xegs-venv/bin/python3" "$DIN_HOME/tests/atari.py" "$export_image"
 bash Build-XEGS.sh --firmware

@@ -6,6 +6,15 @@
 #include "sd_player.h"
 static void din_byte(uint8_t b){uart_putc_raw(uart1,b);}
 static uint32_t now_ms(void){return to_ms_since_boot(get_absolute_time());}
+#include "ff.h"
+static bool read_cfg(const char *path,char *buf,unsigned capacity){
+    FIL file;
+    if(f_open(&file,path,FA_READ)!=FR_OK)return false;
+    UINT got=0;
+    bool ok=f_size(&file)<capacity && f_read(&file,buf,capacity-1,&got)==FR_OK && got==f_size(&file);
+    f_close(&file);
+    return ok && got>0 && !memchr(buf,0,got);
+}
 #include "engine.c"
 
 static int sm=-1;
