@@ -11,3 +11,6 @@ void din_legacy(void);
 void din_row(unsigned row,uint8_t *out);
 void din_show(unsigned row,const uint8_t *data,bool mirror);
 void din_release(void);
+void din_boot(void);
+void din_storage(bool mounted,bool fault);
+void din_boot_poll(void);

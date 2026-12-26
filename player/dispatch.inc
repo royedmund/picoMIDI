@@ -45,6 +45,6 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
 }
 if(frame[0]==MIDI_DEVICE && (frame[1]==0x71 || frame[1]==0x74 ||
    frame[1]==0x75 || midi_command(frame[1]))){
-    din_release();
+    // Native VGA acquisition releases the display. Keep it through TIMESYNC.
     if(usb_status()!=USB_PLAYING){din_control('X',0);din_legacy();}
 }

@@ -1,5 +1,5 @@
 # picoMIDI • Atari XE / XEGS
-**0.8.0 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
+**0.8.1 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The 6502 runs the keyboard and display client. The Pico reads Standard MIDI Files
 from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
@@ -113,3 +113,16 @@ Further reading supplied for the project includes [MIDICar](https://github.com/G
 [6502.org](https://6502.org/forum/viewtopic.php?t=5415&start=45),
 [Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
 [BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
+
+## VGA startup · 0.8.1 · 26 December 2026
+
+The DIN VGA8 firmware starts the monitor before mounting the SD card. It shows
+the firmware version, release date, experimental status and storage result
+even without the Atari connected. The version comes from the same build
+settings as the firmware updater. The SD status reports the mount result
+only. It does not verify the contents of all four drives.
+
+The release screen remains until the first text mirror or VGA application.
+Early DOS rows are buffered for the first five seconds without delaying
+SIO or disk access. A native VGA application can take over immediately.
+Use the existing 0.8.0 SD card and wiring. No disk replacement is needed.

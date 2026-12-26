@@ -15,8 +15,9 @@ if sys.argv[1]=='firmware':
          '    din.c)\n  pico_generate_pio_header(atari_sio_updater ${CMAKE_CURRENT_LIST_DIR}/thru.pio)')
     main=fw/'sio_update_main.c'
     edit(main,'int main(void)', '#include "din.h"\nint main(void)')
-    edit(main,'    uart_init(PORT, 19200);','    din_init();\n    uart_init(PORT, 19200);')
-    edit(main,'            mp_service();','            din_poll();\n            mp_service();')
+    edit(main,'    uart_init(PORT, 19200);','    din_init();\n    din_boot();\n    uart_init(PORT, 19200);')
+    edit(main,'    sio_disk_mount();','    sio_disk_mount();\n    din_storage(sio_disk_mounted(),sio_disk_patch_fault());')
+    edit(main,'            mp_service();','            din_boot_poll();\n            din_poll();\n            mp_service();')
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
     edit(main,'while (midi_running() && hcd_port_speed()!=HCD_SPEED_NONE)', 'if (midi_running())')
@@ -24,6 +25,11 @@ if sys.argv[1]=='firmware':
     edit(sd,'#include "otg_midi.h"','#include "otg_midi.h"\n#include "din.h"')
     edit(sd,':otg_send(s>>4,s,a,b,false);',':din_event(s,a,b);')
     edit(sd,'return saa_play||mode_multi||otg_send','return !din_passthrough()||saa_play||mode_multi||otg_send')
+    video=fw/'wifi/vga.c'
+    edit(video,'#include "vga.h"','#include "vga.h"\n#include "../release.h"\n#include "../din.h"')
+    edit(video,'bool vga_start(unsigned cmd){','bool vga_start(unsigned cmd){\n    din_release();')
+    for target in (video,fw/'wifi/player.inc'):
+        edit(target,'0.7.43"', '" DIN_VERSION')
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
@@ -48,5 +54,5 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==21')
     edit(script,'18 applications','21 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=0')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x00\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=1')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x01\x01')
