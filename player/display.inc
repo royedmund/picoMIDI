@@ -22,15 +22,22 @@ void din_boot(void){
     line(13,7,"      VIDEO         640 x 480    /    8 colours",false);
     line(15,7,"      MIDI          DIN IN    /    OUT 1    /    OUT 2 THRU option",false);
     line(17,7,"      HOST          Atari SIO    /    19200 baud",false);
-    line(20,3,"      STORAGE       Checking SD card...",false);
-    line(24,6,"      New in this release    VGA startup and storage status",false);
+    line(20,3,"      STORAGE       VGA ready  /  Checking SD card...",false);
+    line(24,6,"      New in this release    Standalone VGA without SD",false);
     banner_coloured(27,"BW-DOS 1.5","royedmund/picoMIDI",7,4);
 }
-void din_storage(bool mounted,bool fault){
-    if(din_owner!=DIN_BOOT)return;
+// A missing SPI response cannot distinguish an empty slot from a wiring fault.
+// Only allow cardless trial confirmation after VGA starts. Keep the updater's
+// core and ROM checks and the normal rejection of invalid boot images.
+bool din_storage(bool mounted,bool fault,bool unavailable){
+    if(din_owner!=DIN_BOOT)return mounted||fault;
     if(fault)line(20,3,"      STORAGE       Disk recovery required",false);
     else if(mounted)line(20,2,"      STORAGE       SD mounted",false);
-    else line(20,3,"      STORAGE       Mount failed - check SD card and PICOHD.IMG",false);
+    else if(unavailable){
+        line(20,3,"      STORAGE       SD card absent or not responding",false);
+        line(22,7,"      VGA READY     Power off, insert card and restart for BW-DOS",false);
+    }else line(20,3,"      STORAGE       Mount failed - check SD format and PICOHD.IMG",false);
+    return mounted||fault||unavailable;
 }
 static void text_row(unsigned row,const uint8_t *data,bool mirror){
     for(int i=0;i<40;i++){

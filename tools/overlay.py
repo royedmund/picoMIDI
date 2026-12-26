@@ -15,8 +15,20 @@ if sys.argv[1]=='firmware':
          '    din.c)\n  pico_generate_pio_header(atari_sio_updater ${CMAKE_CURRENT_LIST_DIR}/thru.pio)')
     main=fw/'sio_update_main.c'
     edit(main,'int main(void)', '#include "din.h"\nint main(void)')
-    edit(main,'    uart_init(PORT, 19200);','    din_init();\n    din_boot();\n    uart_init(PORT, 19200);')
-    edit(main,'    sio_disk_mount();','    sio_disk_mount();\n    din_storage(sio_disk_mounted(),sio_disk_patch_fault());')
+    edit(main,'    uart_init(PORT, 19200);','    din_boot();\n    din_init();\n    uart_init(PORT, 19200);')
+    disk=fw/'sio_disk.c'
+    edit(disk,'void sio_disk_mount(void){','''#include "din.h"
+static bool media_unavailable;
+bool din_media_unavailable(void){return media_unavailable;}
+void sio_disk_mount(void){
+    media_unavailable=false;''')
+    edit(disk,'if(f_mount(&fs,"0:",1)!=FR_OK)return;','''FRESULT mount_rc=f_mount(&fs,"0:",1);
+    if(mount_rc!=FR_OK){
+        media_unavailable=mount_rc==FR_NOT_READY || mount_rc==FR_DISK_ERR;
+        return;
+    }''')
+    edit(main,'fw_boot_accept(sio_disk_mounted()||sio_disk_patch_fault());',
+         'fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));')
     edit(main,'            mp_service();','            din_boot_poll();\n            din_poll();\n            mp_service();')
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
@@ -54,5 +66,12 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==21')
     edit(script,'18 applications','21 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=1')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x01\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=2')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x02\x01')
+    # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
+    edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
+    hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'
+    edit(script,hook,hook+'''
+    cmake -S PICO/firmware -B "$b" -DATARI_UPDATE_TBYB=OFF
+    cmake --build "$b" --target atari_sio_updater --parallel 4
+    cp "$b/atari_sio_updater.uf2" "$out/$name/"''')

@@ -1,5 +1,5 @@
 # picoMIDI • Atari XE / XEGS
-**0.8.1 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
+**0.8.2 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The 6502 runs the keyboard and display client. The Pico reads Standard MIDI Files
 from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
@@ -126,3 +126,18 @@ The release screen remains until the first text mirror or VGA application.
 Early DOS rows are buffered for the first five seconds without delaying
 SIO or disk access. A native VGA application can take over immediately.
 Use the existing 0.8.0 SD card and wiring. No disk replacement is needed.
+
+## Cardless VGA · 0.8.2 · 26 December 2026
+
+Power up with just the VGA monitor connected. The release screen is drawn
+before MIDI and SD initialisation. With no card response it stays on screen
+until a display client takes over. The six-wire SPI connector has no card
+detect switch, so the same warning can indicate a wiring or read failure.
+Power off before fitting the card and restart to mount it. BW-DOS and SD
+playback still need the card.
+
+For direct USB BOOTSEL installation use the non-trial atari_sio_updater.uf2.
+ATARISIO.UPD remains a trial build for a provisioned A/B updater. With VGA
+running, a not-ready or disk I/O error at FAT mount no longer prevents trial
+confirmation. A readable card with an invalid boot image still fails the disk
+check. The existing 0.8.0 PICOHD.IMG and VGA wiring remain unchanged.

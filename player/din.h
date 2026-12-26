@@ -12,5 +12,6 @@ void din_row(unsigned row,uint8_t *out);
 void din_show(unsigned row,const uint8_t *data,bool mirror);
 void din_release(void);
 void din_boot(void);
-void din_storage(bool mounted,bool fault);
+bool din_media_unavailable(void);
+bool din_storage(bool mounted,bool fault,bool unavailable);
 void din_boot_poll(void);
