@@ -1,0 +1,9 @@
+{
+ "name":"YAMAHA FB-01", "role":"module", "identity":null,
+ "voices":"7 banks x 48 FM voices, 8 instruments sharing 8 notes",
+ "controls":"Configure instrument 1 to CH2 and disable overlapping parts",
+ "source":[2], "channel":2, "priority":40, "device":0,
+ "sysex":"Yamaha 43 75. ID dump request on system channel 1 (wire 0).",
+ "probe":"F0 43 75 id 20 04 00 F7", "reply":"F0 43 75 id 00 04 00",
+ "actions":{"read config":["F0 43 75 id 20 01 00 F7"]}
+}

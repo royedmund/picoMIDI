@@ -1,0 +1,9 @@
+{
+ "name":"YAMAHA EMT-10", "role":"module", "identity":null,
+ "voices":"Piano 1/2, EP 1/2, Harpsi, Guitar, Strings, Brass, Choir, Upright/Electric/Slap Bass",
+ "controls":"Omni off, receive CH1, program changes enabled",
+ "programs":[[0],[1],[4],[5],[6],[24,25],[48,49],[61],[52,53],[32],[33,34],[36,37]],
+ "targets":[0,1,2,3,4,5,6,7,8,9,10,11],
+ "source":[1], "channel":1, "priority":50,
+ "sysex":"Manual selection. No verified device query."
+}

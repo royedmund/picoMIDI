@@ -1,0 +1,14 @@
+#!/usr/bin/env bash
+set -euo pipefail
+export DIN_HOME=$(cd "$(dirname "$0")" && pwd)
+export XEGS_BUILD_ROOT=${XEGS_BUILD_ROOT:-/mnt/d/Downloads/picoMIDI-builds}
+mkdir -p "$XEGS_BUILD_ROOT"
+work=$(mktemp -d "$XEGS_BUILD_ROOT/source-XXXXXX")
+git -C "$work" init -q
+git -C "$work" remote add origin https://github.com/royedmund/Atari-XE-XEGS-BW-DOS.git
+git -C "$work" fetch --depth=1 origin 3823e6216a59716bbddf589b93293d6daec8c1fd
+git -C "$work" checkout -q --detach FETCH_HEAD
+cd "$work"
+python3 "$DIN_HOME/tools/overlay.py" prepare
+bash Build-XEGS.sh --image
+bash Build-XEGS.sh --firmware

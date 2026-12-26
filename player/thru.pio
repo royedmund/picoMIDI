@@ -1,0 +1,11 @@
+.program din_thru
+; Follow the optocoupler's UART RX signal without a software FIFO.
+.wrap_target
+    jmp pin high
+    set pins, 0
+    jmp wrap_start
+high:
+    set pins, 1
+wrap_start:
+    nop
+.wrap

@@ -1,0 +1,12 @@
+{
+ "name":"ROLAND SC-55", "role":"module", "identity":null,
+ "voices":"GM 128 programs + GS variation banks and rhythm sets",
+ "controls":"16 parts, bank select, program, volume, pan, expression, sustain",
+ "source":"all", "channel":0, "priority":10,
+ "sysex":"GS DT1. Optional split assumes standard mapping and device 17. Restore sets parts to channels 1 and 10.",
+ "device":16,
+ "actions":{
+  "split":["F0 41 id 42 12 40 11 02 10 sum F7","F0 41 id 42 12 40 10 02 10 sum F7"],
+  "restore":["F0 41 id 42 12 40 11 02 00 sum F7","F0 41 id 42 12 40 10 02 09 sum F7"]
+ }
+}

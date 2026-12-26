@@ -1,0 +1,7 @@
+{
+ "name":"ROLAND GAIA SH-01", "role":"synth+keyboard", "identity":"41 41 02 00 00",
+ "voices":"64 preset + 64 user synth patches, separate GM2 engine",
+ "controls":"keys, velocity, pitch bend, modulation, panel CC",
+ "source":[1], "channel":1, "priority":30,
+ "sysex":"Roland RQ1/DT1, model 00 00 41. No automatic patch writes."
+}
