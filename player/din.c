@@ -52,13 +52,28 @@ void din_poll(void){
 }
 void din_control(int c,int busy){
     static unsigned index;
+    static bool pending;
     if(busy){
         if(c=='X'||c==27) mp_stop();
         if(c=='V'||c=='N'||c=='K') key(c);
         return;
     }
-    if(playing){dirty=1;strcpy(notice,mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED");}
+    if(playing){
+        dirty=1;
+        strcpy(notice,mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED");
+    }
     playing=0;
+    if(pending){
+        if(c=='X'||c==27){
+            mp_stop();pending=false;strcpy(notice,"CANCELLED");dirty=1;
+        }else{
+            if(mp_state()==MP_LOADING)return;
+            pending=false;dirty=1;
+            if(!mp_start()){strcpy(notice,"LOAD FAILED");return;}
+            bypass=false;playing=1;strcpy(notice,"X STOP BEFORE CHANGING ROUTES");
+            return;
+        }
+    }
     if(c=='B'||c=='P'){
         stop();
         U info[40];
@@ -76,6 +91,9 @@ void din_control(int c,int busy){
             if(i==16){strcpy(notice,"S SCAN OR M ENABLE OUTPUT FIRST");return;}
             if(!mp_select_entry(index)){index=0;strcpy(notice,"B REFRESH DIRECTORY");return;}
             mp_load();
+            if(mp_state()==MP_LOADING){
+                pending=true;strcpy(notice,"CHECKING MIDI STREAM - X CANCEL");return;
+            }
             if(!mp_start()){strcpy(notice,"LOAD FAILED");return;}
             bypass=false; playing=1; strcpy(notice,"X STOP BEFORE CHANGING ROUTES");
         }

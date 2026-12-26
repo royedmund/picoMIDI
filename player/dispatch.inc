@@ -39,8 +39,8 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
     }
     uint8_t data[40];
     din_row(frame[3]&127,data);
-    if(frame[2]==27 || (frame[3]&128))din_release();
-    else din_show(frame[3],data,false);
+    if(frame[2]==27)din_release();
+    else if(!(frame[3]&128))din_show(frame[3],data,false);
     send_byte(0x43);sleep_us(1000);send_bytes(data,40);send_byte(checksum(data,40));continue;
 }
 if(frame[0]==MIDI_DEVICE && (frame[1]==0x71 || frame[1]==0x74 ||

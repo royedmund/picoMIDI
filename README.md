@@ -1,55 +1,115 @@
-# picoMIDI • MIDI OUT 1 test
+# picoMIDI • Atari XE / XEGS
+**0.8.0 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
-Pico 2 W and Midimuso picoMIDI with the factory jumpers. This standalone test
-plays middle C once per second on **OUT 1**. No computer software, Wi-Fi,
-MIDI input or SD card is needed during playback.
+The 6502 runs the keyboard and display client. The Pico reads Standard MIDI Files
+from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
+The portable [routing engine](player/engine.c) and [instrument profiles](profiles)
+are independent of the Atari SIO and VGA code.
 
-1. Connect **MIDI OUT 1** to a synth's **MIDI IN** with a 5-pin MIDI cable.
-   On a Roland SC-55, use MIDI IN A and make sure a melodic part receives
-   channel 1. Start with the volume low and connect headphones or speakers.
-2. [Download midi_out_test.uf2](https://github.com/royedmund/picoMIDI/raw/refs/heads/main/firmware/midi_out_test.uf2).
-3. With the Pico unpowered, hold BOOTSEL while plugging in a USB data cable.
-   Release BOOTSEL and copy **midi_out_test.uf2** to the RP2350 drive.
-   This replaces the installed program. The drive disappears on reboot.
-4. Listen for a half-second tone followed by half a second of silence.
-   The receiving synth chooses the sound. Disconnect power during a gap to stop.
+[Board manual](docs/picoMIDI_manual-2.pdf) · [Builds](https://github.com/royedmund/picoMIDI/actions/workflows/din.yml) · [Adding instruments](docs/profiles.md)
 
-| Socket | Default pin | Test behaviour |
-| --- | --- | --- |
-| IN | GP1 / UART0 RX | Unused |
-| OUT 1 | GP0 / UART0 TX | 31,250 baud, 8N1 |
-| OUT 2 | GP4 / UART1 TX | Unused |
+## Before connecting the Atari
 
-A MIDI monitor should show `90 3C 50` and then `80 3C 00` about 500 ms later.
-If silent, check the OUT 1 jumper is on GP0, the cable direction and the
-receiver's channel, mute and audio settings. If interrupted mid-note, use
-the receiver's panic function to silence a sustained note.
+**Move all three MIDI jumpers with power disconnected.** The factory positions
+overlap SIO. See page 3 of the board manual. These settings apply to the DIN
+firmware only. The [standalone factory-jumper test](docs/OUT1-test.md) and its
+old UF2 cannot run this system.
 
-## Firmware verification
+| Function | GPIO | Details |
+|---|---|---|
+| SIO | 0 TX, 1 RX, 2 COMMAND | UART0, 19,200 baud, existing protected interface |
+| MIDI OUT 1 | 4 | UART1 TX, 31,250 baud |
+| MIDI IN | 5 | UART1 RX through onboard optocoupler |
+| MIDI OUT 2 | 8 | Optional PIO THRU from IN, off at boot |
+| VGA8 | 10, 11, 12, 14, 15 | R, G, B, VSYNC, HSYNC |
+| SD | 16, 17, 18, 19 | SPI0 MISO, CS, SCK, MOSI |
 
-The checked-in UF2 matches the [successful Pico 2 W build](https://github.com/royedmund/picoMIDI/actions/runs/51780323979).
-A simulated UART test passed 100 cycles, checking the pin, serial settings,
-message bytes and requested delays. Physical MIDI output remains unverified.
+Keep the [buffered SIO and SD interface](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/hardware-wiring.md)
+and [VGA8 resistor network](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA/wiring.md).
+Check breakout access and continuity on the assembled board. No direct Atari
+5 V signals to Pico GPIO. OUT 2 follows incoming data only when enabled.
+Avoid returning THRU to IN.
 
-SHA-256 of the UF2 (13,824 bytes)
+## First run
 
-```text
-7986f5535305f2e0bc62f44b309786ac36c27aa66ad89800243f9e1155624224
+1. Download **picoMIDI-DIN** from a passing build. Use a spare card or a complete
+   backup. The fresh PICOHD.IMG replaces all four partitions. Keep existing
+   data separate. Extract SD-Extras.zip at the card root, add your own files
+   to /MIDI and keep WIFI.CFG private.
+2. The build produces VGA8/atari_sio_updater.uf2 and VGA8/ATARISIO.UPD for
+   the inherited Pico 2 W A/B setup. The UPD is for an existing compatible
+   updater. The OUT 1 test alone has no updater. Confirm the board mapping
+   before powering it up. Do not connect the Atari with the factory jumpers.
+3. Connect OUT 1 to one instrument's IN and its OUT to picoMIDI IN. Boot
+   BW-DOS and run **PICOMIDI**. Press **S** and then **V** twice to see the
+   device list. With no reply, select the profile with **N** and press **M**.
+4. Press **B** to browse up to 64 root /MIDI entries, **P** to play or **X**
+   to stop. For a controller, press **L** to route incoming channel messages.
+   Use **T** for hardware-assisted THRU and **Esc** to stop and leave.
+   VGA shows the same player rows as the Atari. A full refresh takes about
+   a second over SIO.
+
+| Key | Function |
+|---|---|
+| V | Cycle through 16 routes, selected device details and device list |
+| N / M | Next profile / enable or disable manually |
+| S / K | Scan / acknowledge an unknown identity |
+| A / Y | Select an action / explicitly transmit it |
+| B / P / X | Next file / play / stop |
+| L / T | Live input routing / switch OUT 2 THRU |
+
+### Disk and display
+
+D1 SYSTEM stays read-only during normal service. D2 DEV retains TOOLS,
+MUSIC and COMMS. D3 MUSIC and D4 WORK retain their original geometry.
+The FAT /MIDI directory is separate from D3. The build adds three programs.
+
+| Application | Purpose |
+|---|---|
+| D2:>MUSIC>PICOMIDI.COM | Scan, profiles, live routing and SD playback |
+| D2:>TOOLS>MIRROR.COM | STARTUP.BAT installs a RAM E: input hook |
+| D2:>COMMS>DINLINK.COM | Toggle OUT 2 THRU and report its state |
+
+MIRROR hooks the editor when BW-DOS requests input. It compares 24 rows
+of 40 screen codes, sending changes and periodic full refreshes. This is a
+prompt snapshot. Typing, direct screen writes and running programs may stay
+invisible until the next E: read. Graphics modes are skipped. Inverse text
+is retained and Atari graphic symbols approximated. Native VGA has priority.
+The hook reserves memory through $29FF if MEMLO is below $2800. Programs
+that load over $2800–$29FF are incompatible while the hook is resident.
+Cold boot without MIRROR in STARTUP.BAT to disable it. The DOS binary is
+unchanged. The Wi-Fi service and MIDI player use the existing exclusive
+ownership model. Finish transfers before starting playback.
+
+### Rebuilding
+
+The Windows wrapper runs WSL. Use the [existing WSL prerequisites](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/build-wsl.md)
+including py65 1.2.0 in ~/xegs-venv, plus the cc65 package. Run in PowerShell
+from your checkout on D:.
+
+```powershell
+git pull --ff-only; if ($LASTEXITCODE -eq 0) { .\Build-PicoMIDI.ps1 }
 ```
 
-## Building locally
+The build uses D:\Downloads\picoMIDI-builds for disposable source and
+timestamped image and firmware releases. It downloads a pinned revision of
+[the BW-DOS platform](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd)
+and applies [the integration](tools/overlay.py) to that private copy. This
+keeps the original repositories untouched. Top-level CMake still builds the
+standalone test. Run `bash tests/run.sh` for portable tests.
 
-The Windows PowerShell 5.1 build completed all 66 Ninja steps with Pico SDK
-2.3.0, Arm GCC 15.2.1 and picotool 2.3.0. The GitHub Actions build uses
-SDK 2.1.1, so the local UF2 may have a different checksum.
+### Scope and credits
 
-With CMake and the Arm toolchain on your PATH and `PICO_SDK_PATH` set to
-the SDK checkout, run these commands from the project directory.
+The DIN player is a new client based on the routing ideas in
+[VGAMULTI](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA)
+and [Atari XE MIDI Player](https://github.com/royedmund/Atari-XE-Midi-Player).
+Legacy utilities remain on the image. USB-specific controller features and
+old automatic SysEx setup in legacy players are outside the new profile system.
+No bench verification yet. Check SIO, SD, VGA, Wi-Fi and MIDI individually
+before relying on this build.
 
-```sh
-cmake -S . -B build -DPICO_BOARD=pico2_w
-cmake --build build --target midi_out_test
-```
-
-The result is `build/midi_out_test.uf2`. The SDK may download picotool
-on the first build.
+Further reading supplied for the project includes [MIDICar](https://github.com/GSoftwareDevelopment/MIDICar-Player),
+[UMass 6502 MIDI controller](https://www.umassamherstm5.org/blog/my-circuits-and-code-project-a-6502-based-midi-controller),
+[6502.org](https://6502.org/forum/viewtopic.php?t=5415&start=45),
+[Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
+[BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
