@@ -29,7 +29,7 @@ failed:
 dcb:
     .byte $6d,1,$78,$40
     .word buf,5,40
-    .byte 'T',0
+    .byte 'T',128
 buf: .res 40,0
 finish:
 .word $2e0,$2e1,start

@@ -48,6 +48,7 @@ void din_control(int c,int busy){
         if(c=='V'||c=='N'||c=='K') key(c);
         return;
     }
+    if(playing){dirty=1;strcpy(notice,mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED");}
     playing=0;
     if(c=='B'||c=='P'){
         stop();

@@ -49,3 +49,4 @@ else:
     edit(script,'==18','==21')
     edit(script,'18 applications','21 applications')
     edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=0')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x00\x01')

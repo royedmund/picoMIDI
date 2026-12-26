@@ -1,4 +1,4 @@
-"""Compile editable profiles and optional MIDI files into flash tables."""
+"""Compile editable profiles into flash tables."""
 from pathlib import Path
 import json, sys
 

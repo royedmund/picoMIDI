@@ -22,7 +22,7 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x79){
 }
 if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
     sleep_us(1000);
-    if(frame[3]>=24 || fw_busy() || sio_xfer_active() || pc_files_busy() ||
+    if((frame[3]&127)>=24 || fw_busy() || sio_xfer_active() || pc_files_busy() ||
        piano_busy() || rx_lease() || mus_owner || gfx_active || sc55_busy(atomic_load(&sc55_state))){
         send_byte(0x4e);continue;
     }
@@ -38,8 +38,8 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
         if(!atomic_compare_exchange_strong(&usb_state,&previous,USB_PLAYING))mp_abort();
     }
     uint8_t data[40];
-    din_row(frame[3],data);
-    if(frame[2]==27)din_release();
+    din_row(frame[3]&127,data);
+    if(frame[2]==27 || (frame[3]&128))din_release();
     else din_show(frame[3],data,false);
     send_byte(0x43);sleep_us(1000);send_bytes(data,40);send_byte(checksum(data,40));continue;
 }

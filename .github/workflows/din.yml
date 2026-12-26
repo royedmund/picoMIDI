@@ -7,6 +7,7 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: actions/checkout@v4
+      - run: bash tests/run.sh
       - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cc65 gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libusb-1.0-0-dev ninja-build
       - run: python3 -m venv ~/xegs-venv && ~/xegs-venv/bin/pip install py65==1.2.0
       - run: XEGS_BUILD_ROOT="$RUNNER_TEMP/din" bash build.sh

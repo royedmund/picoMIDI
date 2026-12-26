@@ -47,7 +47,7 @@ static void channel(U s,U a,U b){
         a=p->notes[a];
         if(a==255) return;
     }
-    din_byte(type|(p->channel?p->channel-1:ch));
+    din_byte(type|(p->channel?p->channel-1:(unsigned)ch));
     din_byte(a);
     if(type!=192 && type!=208) din_byte(b);
 }

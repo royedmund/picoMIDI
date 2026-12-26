@@ -5,7 +5,7 @@
 .org $4800
 start:
     lda $2e8
-    cmp #$36
+    cmp #$28
     bcs quit
     ldx #0
 find:
@@ -23,9 +23,9 @@ install:
     ldy #0
 move:
     lda source,y
-    sta $3600,y
+    sta $2800,y
     lda source+256,y
-    sta $3700,y
+    sta $2900,y
     iny
     bne move
     lda $31b,x
@@ -57,13 +57,13 @@ read:
     sta $31b,x
     lda #>table
     sta $31c,x
-    lda #$38
+    lda #$2a
     sta $2e8
     lda #0
     sta $2e7
     rts
 source:
-.org $3600
+.org $2800
 resident:
 table: .res 16,0
 original: .word 0
@@ -75,13 +75,16 @@ get:
     tya
     pha
     lda $57
-    bne restore
+    beq textmode
+    jmp restore
+textmode:
     ldx #11
 preserve:
     lda $300,x
     sta saved,x
     dex
     bpl preserve
+    inc pass
     lda $58
     sta dcb+4
     lda $59
@@ -89,6 +92,45 @@ preserve:
     lda #0
     sta dcb+10
 row:
+    ; Two rolling sums per row keep repeated E: reads off the SIO bus.
+    lda dcb+4
+    sta scan+1
+    lda dcb+5
+    sta scan+2
+    lda #0
+    sta sum
+    ldy #39
+    clc
+scan:
+    adc $ffff,y
+    pha
+    clc
+    adc sum
+    sta sum
+    pla
+    clc
+    dey
+    bpl scan
+    ldx dcb+10
+    cmp cache,x
+    bne changed
+    pha
+    lda sum
+    cmp cache+24,x
+    bne different
+    pla
+    lda pass
+    and #31
+    cmp #1
+    bne advance
+    lda cache,x
+    jmp changed
+different:
+    pla
+changed:
+    sta cache,x
+    lda sum
+    sta cache+24,x
     ldx #11
 copy:
     lda dcb,x
@@ -96,7 +138,11 @@ copy:
     dex
     bpl copy
     jsr $e459
-    bmi cleanup
+    bpl advance
+    lda #0
+    sta pass
+    jmp cleanup
+advance:
     clc
     lda dcb+4
     adc #40
@@ -107,7 +153,8 @@ next:
     inc dcb+10
     lda dcb+10
     cmp #24
-    bcc row
+    bcs cleanup
+    jmp row
 cleanup:
     ldx #11
 recover:
@@ -122,10 +169,10 @@ restore:
     tax
     pla
     plp
-    jmp originalget
-originalget = trampoline
 trampoline: jmp $ffff
-    rts
+sum: .byte 0
+pass: .byte 0
+cache: .res 48,0
 saved: .res 12,0
 dcb: .byte $6d,1,$79,$80
     .word 0,2,40,0
