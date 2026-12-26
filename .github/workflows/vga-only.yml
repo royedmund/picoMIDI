@@ -1,0 +1,27 @@
+name: VGA only
+on:
+  workflow_dispatch:
+  push:
+    paths: ['diagnostic/**', '.github/workflows/vga-only.yml']
+permissions:
+  contents: read
+jobs:
+  build:
+    runs-on: ubuntu-24.04
+    steps:
+      - uses: actions/checkout@v4
+      - run: cc -Wall -Werror diagnostic/test.c -o check && ./check
+      - uses: actions/checkout@v4
+        with:
+          repository: raspberrypi/pico-sdk
+          ref: 2.3.0
+          path: pico-sdk
+          submodules: recursive
+      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libusb-1.0-0-dev ninja-build
+      - run: PICO_SDK_PATH="$PWD/pico-sdk" cmake -G Ninja -S diagnostic -B build -DCMAKE_BUILD_TYPE=Release
+      - run: cmake --build build --target VGAONLY --parallel 4
+      - uses: actions/upload-artifact@v4
+        with:
+          name: VGAONLY
+          path: build/VGAONLY.uf2
+          if-no-files-found: error
