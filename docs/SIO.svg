@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="960" height="505" viewBox="0 0 960 505">
+<title>Atari SIO and Pico 2 W through an SN74LVC07A at 3.3 V</title>
+<rect width="960" height="505" rx="14" fill="#0d1c30"/>
+<g fill="#f4f8fb" font-family="DejaVu Sans,sans-serif" font-size="17" text-anchor="middle">
+<text x="480" y="38" font-weight="bold" font-size="24">Atari SIO   /   19,200 baud   /   Proposed connections</text>
+<rect x="354" y="70" width="252" height="273" rx="12" fill="#233d59"/>
+<g font-weight="bold" fill="#74dbee">
+<text x="133" y="100">Pico 2 W</text><text x="480" y="100">SN74LVC07A</text><text x="827" y="100">Atari 13-pin SIO</text>
+</g>
+<path d="M206 150H354 M606 150H711 M206 220H354 M606 220H711 M206 290H354 M606 290H711" stroke="#ffcf62" stroke-width="3"/>
+<path d="M354 150l-14 -8v16z M711 150l-14 -8v16z M206 220l14 -8v16z M606 220l14 -8v16z M206 290l14 -8v16z M606 290l14 -8v16z" fill="#ffcf62"/>
+<text x="120" y="156">GP0   TX</text><text x="480" y="156">1A (1)   →   1Y (2)</text><text x="825" y="156">3   DATA IN</text>
+<text x="120" y="226">GP1   RX</text><text x="480" y="226">2Y (4)   ←   2A (3)</text><text x="825" y="226">5   DATA OUT</text>
+<text x="120" y="296">GP2   CMD</text><text x="480" y="296">3Y (6)   ←   3A (5)</text><text x="825" y="296">7   COMMAND</text>
+<g fill="#a0e6bd" font-size="15">
+<text x="280" y="137">4.7 kΩ to 3V3</text><text x="280" y="207">4.7 kΩ to 3V3</text><text x="280" y="277">4.7 kΩ to 3V3</text>
+</g>
+<text x="480" y="378">Pico 3V3 OUT → IC 14     •     Pico GND ↔ IC 7 ↔ SIO 4 or 6     •     100 nF across IC 14 and 7</text>
+<text x="480" y="415">Ground IC inputs 9, 11, 13. Leave outputs 8, 10, 12 open. Leave SIO 10 disconnected.</text>
+<text x="480" y="465" fill="#ffcf62">Signal paths only. For a receive-only test leave SIO 3 disconnected.</text>
+</g>
+</svg>

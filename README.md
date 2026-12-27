@@ -1,5 +1,5 @@
 # picoMIDI • Atari XE / XEGS
-**0.8.2 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
+**0.8.3 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The 6502 runs the keyboard and display client. The Pico reads Standard MIDI Files
 from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
@@ -17,14 +17,14 @@ old UF2 cannot run this system.
 
 | Function | GPIO | Details |
 |---|---|---|
-| SIO | 0 TX, 1 RX, 2 COMMAND | UART0, 19,200 baud, existing protected interface |
+| SIO | 0 TX, 1 RX, 2 COMMAND | UART0, 19,200 baud, [protected interface and first test](docs/SIO.md) |
 | MIDI OUT 1 | 4 | UART1 TX, 31,250 baud |
 | MIDI IN | 5 | UART1 RX through onboard optocoupler |
 | MIDI OUT 2 | 8 | Optional PIO THRU from IN, off at boot |
 | VGA8 | 10, 11, 12, 14, 15 | [Waveshare VGA_R2, VGA_G2, VGA_B2, VGAVS, VGAHS](docs/VGA.md) |
 | SD | 16, 17, 18, 19 | SPI0 MISO, CS, SCK, MOSI |
 
-Keep the [buffered SIO and SD interface](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/hardware-wiring.md)
+See [SIO wiring](docs/SIO.md), keep the [SD interface](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/hardware-wiring.md)
 and use the [six-wire VGA pinout tested with WaveBars](docs/VGA.md).
 Check breakout access and continuity on the assembled board. No direct Atari
 5 V signals to Pico GPIO. OUT 2 follows incoming data only when enabled.
@@ -114,7 +114,15 @@ Further reading supplied for the project includes [MIDICar](https://github.com/G
 [Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
 [BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
 
-## VGA startup · 0.8.1 · 26 December 2026
+## VGA boot diagnostics · 0.8.3 experimental · 27 December 2026
+
+[BOOTSEL UF2](firmware/0.8.3/atari_sio_updater.uf2) · [Trial update](firmware/0.8.3/ATARISIO.UPD) · [SIO connections](docs/SIO.md) · [VGA connections](docs/VGA.md)
+
+![Simulated cardless boot screen with one sample SIO read](firmware/0.8.3/preview.png)
+
+The screen uses the WaveBars palette and wiring with the DIN firmware's DMA video driver. VALID FRAMES counts checksum-valid SIO commands in hexadecimal. The last device and command start as dashes. Disk traffic alone leaves this screen active. There is no timer. The first accepted mirror row, player display request or native VGA session takes over. The standard BW-DOS startup runs MIRROR.COM, so that first request can be automatic.
+
+Host tests and firmware build passed. Integrated hardware testing is pending. The picture above is a software rendering.
 
 The DIN VGA8 firmware starts the monitor before mounting the SD card. It shows
 the firmware version, release date, experimental status and storage result
@@ -123,8 +131,6 @@ settings as the firmware updater. The SD status reports the mount result
 only. It does not verify the contents of all four drives.
 
 The release screen remains until the first text mirror or VGA application.
-Early DOS rows are buffered for the first five seconds without delaying
-SIO or disk access. A native VGA application can take over immediately.
 Use the existing 0.8.0 SD card and wiring. No disk replacement is needed.
 
 ## Cardless VGA · 0.8.2 · 26 December 2026
