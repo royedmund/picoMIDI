@@ -14,4 +14,4 @@ void din_release(void);
 void din_boot(void);
 bool din_media_unavailable(void);
 bool din_storage(bool mounted,bool fault,bool unavailable);
-void din_boot_poll(void);
+void din_boot_frame(uint8_t device,uint8_t command);

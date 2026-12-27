@@ -29,7 +29,7 @@ void sio_disk_mount(void){
     }''')
     edit(main,'fw_boot_accept(sio_disk_mounted()||sio_disk_patch_fault());',
          'fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));')
-    edit(main,'            mp_service();','            din_boot_poll();\n            din_poll();\n            mp_service();')
+    edit(main,'            mp_service();','            din_poll();\n            mp_service();')
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
     edit(main,'while (midi_running() && hcd_port_speed()!=HCD_SPEED_NONE)', 'if (midi_running())')
@@ -66,8 +66,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==21')
     edit(script,'18 applications','21 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=2')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x02\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=3')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x03\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'

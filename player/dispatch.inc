@@ -1,4 +1,5 @@
 // New commands after frame checksum validation, before legacy device handling.
+din_boot_frame(frame[0],frame[1]);
 if(frame[0]==MIDI_DEVICE && frame[1]==0x79){
     uint8_t data[40];
     sleep_us(1000);
