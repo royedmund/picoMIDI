@@ -21,11 +21,11 @@ old UF2 cannot run this system.
 | MIDI OUT 1 | 4 | UART1 TX, 31,250 baud |
 | MIDI IN | 5 | UART1 RX through onboard optocoupler |
 | MIDI OUT 2 | 8 | Optional PIO THRU from IN, off at boot |
-| VGA8 | 10, 11, 12, 14, 15 | R, G, B, VSYNC, HSYNC |
+| VGA8 | 10, 11, 12, 14, 15 | [Waveshare VGA_R2, VGA_G2, VGA_B2, VGAVS, VGAHS](docs/VGA.md) |
 | SD | 16, 17, 18, 19 | SPI0 MISO, CS, SCK, MOSI |
 
 Keep the [buffered SIO and SD interface](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/hardware-wiring.md)
-and [VGA8 resistor network](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA/wiring.md).
+and use the [six-wire VGA pinout tested with WaveBars](docs/VGA.md).
 Check breakout access and continuity on the assembled board. No direct Atari
 5 V signals to Pico GPIO. OUT 2 follows incoming data only when enabled.
 Avoid returning THRU to IN.
@@ -105,7 +105,7 @@ The DIN player is a new client based on the routing ideas in
 and [Atari XE MIDI Player](https://github.com/royedmund/Atari-XE-Midi-Player).
 Legacy utilities remain on the image. USB-specific controller features and
 old automatic SysEx setup in legacy players are outside the new profile system.
-No bench verification yet. Check SIO, SD, VGA, Wi-Fi and MIDI individually
+Full DIN hardware verification is pending. Check SIO, SD, VGA, Wi-Fi and MIDI individually
 before relying on this build.
 
 Further reading supplied for the project includes [MIDICar](https://github.com/GSoftwareDevelopment/MIDICar-Player),

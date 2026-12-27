@@ -7,22 +7,7 @@ the SD module, Atari SIO, MIDI cables and 12 V supply disconnected. Use USB
 power and the existing VGA adapter. No BW-DOS, storage or MIDI code runs.
 The wireless chip is used only for the onboard LED. No network is joined.
 
-With power disconnected, check these six connections. Numbers on the right
-refer to the 20-pin adapter header. With USB at the top, the first row of
-this table starts at the bottom of J5 and each subsequent row moves up.
-
-| J5 | Pico physical pin | Series resistor | VGA module |
-|---|---:|---|---|
-| GP15 | 20 | 100 ohm | VGAHS 7 |
-| GP14 | 19 | 100 ohm | VGAVS 8 |
-| GND | 18 | direct | GND 3 |
-| GP13 | 17 | unused | leave open |
-| GP12 | 16 | 330 ohm | B 10 |
-| GP11 | 15 | 330 ohm | G 9 |
-| GP10 | 14 | 330 ohm | R 12 |
-
-Leave VCC, PS/2 and the numbered colour inputs open. Confirm the monitor
-is set to VGA and the cable works with another source.
+Use the [project VGA pinout](../docs/VGA.md) for the Waveshare VGA PS2 Board. The standalone WaveBars test linked there is the hardware reference.
 
 ## Read the result
 
@@ -41,7 +26,7 @@ It bypasses the normal firmware's two synchronised state machines.
 * No blink — check USB enumeration, the file flashed and LED initialisation.
   VGA starts first. An LED failure alone cannot establish that the Pico failed.
 * If the monitor reports 640 x 480 but the picture is black, inspect RGB,
-  the series resistors and common ground. If the pattern is correct, the
+  the numbered RGB inputs and common ground. If the pattern is correct, the
   next comparison is the full firmware on unchanged wiring.
 
 The optional USB CDC serial port prints VGAONLY and measured HSYNC and VSYNC
