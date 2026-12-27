@@ -8,11 +8,18 @@ jobs:
     steps:
       - uses: actions/checkout@v4
       - run: bash tests/run.sh
-      - run: sudo apt-get update && sudo apt-get install -y --no-install-recommends cc65 gcc-arm-none-eabi libnewlib-arm-none-eabi libstdc++-arm-none-eabi-newlib libusb-1.0-0-dev ninja-build
+      - run: sudo apt-get update && sudo apt-get install -y cc65
       - run: python3 -m venv ~/xegs-venv && ~/xegs-venv/bin/pip install py65==1.2.0
-      - run: XEGS_BUILD_ROOT="$RUNNER_TEMP/din" bash build.sh
+      - run: |
+          sed -i '/^bash Build-XEGS.sh --firmware$/d' build.sh
+          XEGS_BUILD_ROOT="$RUNNER_TEMP/din" bash build.sh
+          mkdir output
+          cp "$RUNNER_TEMP"/din/*-image-*/release/PICOHD.IMG output/
+          cd output
+          sha256sum PICOHD.IMG | tee SHA256SUMS.txt
       - uses: actions/upload-artifact@v4
         with:
-          name: picoMIDI-DIN
-          path: ${{ runner.temp }}/din/*/release/
+          name: PICOHD
+          path: output/
+          compression-level: 9
           if-no-files-found: error
