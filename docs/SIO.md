@@ -4,7 +4,19 @@ For Atari XL/XE/XEGS **13-pin SIO** only. Stop if the computer is an Altair, an 
 
 The DIN firmware uses UART0 at 19,200 baud, 8N1, with active-low COMMAND on GP2. Keep [VGA](VGA.md) unchanged. On the Midimuso carrier, move **MIDI OUT 1 to GP4, MIDI IN to GP5 and MIDI OUT 2 to GP8** with all power off before connecting SIO. The factory GP0 and GP1 selections conflict with SIO. No MIDI cable is needed for that conflict.
 
-## Preferred circuit using the 74HCT244N
+## One-chip bench circuit for the Pico 2 W
+
+[Printable A4 wiring sheet](SIO-1K5.pdf) · [Vector schematic](SIO-1K5.svg)
+
+![74HCT244N with one 4K7 and two 1K5 resistors](SIO-1K5.png)
+
+This untested bench variant uses the same U1 pin table below. Omit U2 entirely. Connect GP0 directly to U1 pin 1. Fit R1 (4K7) between that junction and Pico 3V3 OUT. Connect SIO 5 through R2 (1K5) to GP1, and SIO 7 through R3 (1K5) to GP2. Keep GP1 and GP2 as inputs. Use a common ground, and leave SIO 10 open.
+
+**Power order matters.** The two series resistors limit current and do not shift the logic level. This relies on the [RP2350 powered fault-tolerant inputs](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) with 3.3 V I/O power and nominal 5 V SIO signals. Do not use with an RP2040. Wire with both systems off. Power the Pico and local buffer together first, then power the Atari. Turn off the Atari before removing USB or buffer power. If power can drop independently, use the protected receive option below.
+
+For the receive-only test, follow the first-test section using R2 and R3 instead of the receive buffer. Leave U1 pin 18 disconnected from SIO 3 until ready for replies.
+
+## Protected receive option using the 74HCT244N and U2
 
 ![Pico to Atari SIO wiring](SIO-HCT244.png)
 

@@ -1,0 +1,98 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1200" height="1020" viewBox="0 0 1200 1020" font-family="DejaVu Sans,sans-serif"><title>Pico 2 W to Atari SIO with 74HCT244N and two series resistors</title>
+<rect x="0" y="0" width="1200" height="1020" rx="0" fill="white"/>
+<rect x="0" y="0" width="1200" height="87" rx="0" fill="#102b42"/>
+<text x="36" y="54" text-anchor="start" font-size="34" font-weight="600" fill="white">picoMIDI   /   Atari SIO wiring</text>
+<text x="1160" y="52" text-anchor="end" font-size="21" font-weight="600" fill="white">19,200 baud   •   8N1</text>
+<text x="148" y="132" text-anchor="middle" font-size="26" font-weight="600" fill="#102b42">Pico 2 W</text>
+<text x="600" y="132" text-anchor="middle" font-size="26" font-weight="600" fill="#102b42">Signal paths</text>
+<text x="1052" y="132" text-anchor="middle" font-size="26" font-weight="600" fill="#102b42">Atari SIO</text>
+<rect x="416" y="162" width="368" height="144" rx="12" fill="#e5effb"/>
+<text x="600" y="192" text-anchor="middle" font-size="21" font-weight="600" fill="#155da3">U1    74HCT244N   ·   5 V</text>
+<text x="600" y="252" text-anchor="middle" font-size="21" font-weight="600" fill="#102b42">1  (/1OE)   →   18  (1Y1)</text>
+<text x="600" y="286" text-anchor="middle" font-size="18" font-weight="600" fill="#102b42">Pin 2  (1A1)  to GND</text>
+<text x="148" y="251" text-anchor="middle" font-size="21" font-weight="600" fill="#155da3">GP0   TX   (1)</text>
+<text x="1052" y="251" text-anchor="middle" font-size="21" font-weight="600" fill="#155da3">3   DATA IN</text>
+<path d="M259 244 H416" stroke="#155da3" stroke-width="3" fill="none"/>
+<path d="M416 244 l-14 -8 v16Z" fill="#155da3"/>
+<path d="M784 244 H941" stroke="#155da3" stroke-width="3" fill="none"/>
+<path d="M941 244 l-14 -8 v16Z" fill="#155da3"/>
+<text x="148" y="369" text-anchor="middle" font-size="21" font-weight="600" fill="#006759">GP1   RX   (2)</text>
+<text x="1052" y="369" text-anchor="middle" font-size="21" font-weight="600" fill="#006759">5   DATA OUT</text>
+<path d="M259 362 H538" stroke="#006759" stroke-width="3" fill="none"/>
+<path d="M259 362 l14 -8 v16Z" fill="#006759"/>
+<path d="M662 362 H941" stroke="#006759" stroke-width="3" fill="none"/>
+<path d="M662 362 l14 -8 v16Z" fill="#006759"/>
+<rect x="538" y="344" width="124" height="36" rx="3" fill="#006759"/>
+<text x="600" y="369" text-anchor="middle" font-size="20" font-weight="600" fill="white">R2   1K5</text>
+<text x="148" y="459" text-anchor="middle" font-size="21" font-weight="600" fill="#006759">GP2   CMD   (4)</text>
+<text x="1052" y="459" text-anchor="middle" font-size="21" font-weight="600" fill="#006759">7   /COMMAND</text>
+<path d="M259 452 H538" stroke="#006759" stroke-width="3" fill="none"/>
+<path d="M259 452 l14 -8 v16Z" fill="#006759"/>
+<path d="M662 452 H941" stroke="#006759" stroke-width="3" fill="none"/>
+<path d="M662 452 l14 -8 v16Z" fill="#006759"/>
+<rect x="538" y="434" width="124" height="36" rx="3" fill="#006759"/>
+<text x="600" y="459" text-anchor="middle" font-size="20" font-weight="600" fill="white">R3   1K5</text>
+<text x="324" y="174" text-anchor="middle" font-size="18" font-weight="600" fill="#155da3">3V3 (36)</text>
+<path d="M324 181V191 M324 225V244" stroke="#155da3" stroke-width="3" fill="none"/>
+<rect x="317" y="191" width="14" height="34" rx="1" fill="#155da3"/>
+<text x="308" y="215" text-anchor="end" font-size="17" font-weight="600" fill="#155da3">R1   4K7</text>
+<circle cx="324" cy="244" r="6" fill="#155da3"/>
+<text x="863" y="226" text-anchor="middle" font-size="16" font-weight="600" fill="#155da3">Low / Hi-Z</text>
+<rect x="30" y="499" width="1140" height="50" rx="12" fill="#edf2f6"/>
+<text x="600" y="531" text-anchor="middle" font-size="21" font-weight="600" fill="#102b42">Common ground     Pico pin 3   ↔   U1 pin 10   ↔   SIO pin 4 or 6</text>
+<text x="315" y="591" text-anchor="middle" font-size="24" font-weight="600" fill="#102b42">U1   •   DIP-20, top view</text>
+<rect x="235" y="614" width="160" height="355" rx="12" fill="#102b42"/>
+<circle cx="315" cy="614" r="16" fill="white"/><circle cx="248" cy="630" r="4" fill="white"/>
+<text x="217" y="647" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GP0 + pull-up</text>
+<text x="413" y="647" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">+5 V local</text>
+<text x="267" y="647" text-anchor="middle" font-size="18" font-weight="600" fill="white">1</text>
+<text x="363" y="647" text-anchor="middle" font-size="18" font-weight="600" fill="white">20</text>
+<text x="217" y="681" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="413" y="681" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">+5 V local</text>
+<text x="267" y="681" text-anchor="middle" font-size="18" font-weight="600" fill="white">2</text>
+<text x="363" y="681" text-anchor="middle" font-size="18" font-weight="600" fill="white">19</text>
+<text x="217" y="715" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="413" y="715" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">SIO 3</text>
+<text x="267" y="715" text-anchor="middle" font-size="18" font-weight="600" fill="white">3</text>
+<text x="363" y="715" text-anchor="middle" font-size="18" font-weight="600" fill="white">18</text>
+<text x="217" y="749" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="413" y="749" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="267" y="749" text-anchor="middle" font-size="18" font-weight="600" fill="white">4</text>
+<text x="363" y="749" text-anchor="middle" font-size="18" font-weight="600" fill="white">17</text>
+<text x="217" y="783" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="413" y="783" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="267" y="783" text-anchor="middle" font-size="18" font-weight="600" fill="white">5</text>
+<text x="363" y="783" text-anchor="middle" font-size="18" font-weight="600" fill="white">16</text>
+<text x="217" y="817" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="413" y="817" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="267" y="817" text-anchor="middle" font-size="18" font-weight="600" fill="white">6</text>
+<text x="363" y="817" text-anchor="middle" font-size="18" font-weight="600" fill="white">15</text>
+<text x="217" y="851" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="413" y="851" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="267" y="851" text-anchor="middle" font-size="18" font-weight="600" fill="white">7</text>
+<text x="363" y="851" text-anchor="middle" font-size="18" font-weight="600" fill="white">14</text>
+<text x="217" y="885" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="413" y="885" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="267" y="885" text-anchor="middle" font-size="18" font-weight="600" fill="white">8</text>
+<text x="363" y="885" text-anchor="middle" font-size="18" font-weight="600" fill="white">13</text>
+<text x="217" y="919" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="413" y="919" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">Open</text>
+<text x="267" y="919" text-anchor="middle" font-size="18" font-weight="600" fill="white">9</text>
+<text x="363" y="919" text-anchor="middle" font-size="18" font-weight="600" fill="white">12</text>
+<text x="217" y="953" text-anchor="end" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="413" y="953" text-anchor="start" font-size="18" font-weight="600" fill="#102b42">GND</text>
+<text x="267" y="953" text-anchor="middle" font-size="18" font-weight="600" fill="white">10</text>
+<text x="363" y="953" text-anchor="middle" font-size="18" font-weight="600" fill="white">11</text>
+<text x="878" y="591" text-anchor="middle" font-size="24" font-weight="600" fill="#102b42">Power and bench limits</text>
+<text x="613" y="637" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">U1   Regulated local +5 V to pins 20 and 19</text>
+<text x="613" y="669" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">C1   100 nF across pins 20 and 10, close to U1</text>
+<text x="613" y="701" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">R1   Pico 3V3 OUT (36) to U1 pin 1</text>
+<text x="613" y="733" text-anchor="start" font-size="20" font-weight="400" fill="#102b42"></text>
+<text x="613" y="765" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">RP2350 only. Keep GP1 and GP2 as inputs.</text>
+<text x="613" y="797" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">R2 and R3 limit current only.</text>
+<text x="613" y="829" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">Power Pico and U1 before the Atari.</text>
+<text x="613" y="861" text-anchor="start" font-size="20" font-weight="400" fill="#102b42">Switch off the Atari first.</text>
+<text x="613" y="893" text-anchor="start" font-size="20" font-weight="400" fill="#102b42"></text>
+<rect x="603" y="920" width="568" height="58" rx="12" fill="#fff1e6"/>
+<text x="887" y="957" text-anchor="middle" font-size="21" font-weight="600" fill="#a23819">Leave SIO pin 10 (+5 V) disconnected.</text>
+</svg>
