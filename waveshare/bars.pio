@@ -1,0 +1,8 @@
+; One word per constant section of a scanline. Autopull at 32 bits.
+.program bars
+.wrap_target
+    out pins, 6
+    out x, 26
+hold:
+    jmp x-- hold
+.wrap
