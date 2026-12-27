@@ -8,6 +8,8 @@ are independent of the Atari SIO and VGA code.
 
 [Board manual](docs/picoMIDI_manual-2.pdf) · [Builds](https://github.com/royedmund/picoMIDI/actions/workflows/din.yml) · [Adding instruments](docs/profiles.md)
 
+[SIO bench log · 28 December 2026](docs/SIO-bench-2026-12-28.md)
+
 ## Before connecting the Atari
 
 **Move all three MIDI jumpers with power disconnected.** The factory positions

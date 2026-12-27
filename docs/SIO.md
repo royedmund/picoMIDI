@@ -4,6 +4,8 @@ For Atari XL/XE/XEGS **13-pin SIO** only. Stop if the computer is an Altair, an 
 
 The DIN firmware uses UART0 at 19,200 baud, 8N1, with active-low COMMAND on GP2. Keep [VGA](VGA.md) unchanged. On the Midimuso carrier, move **MIDI OUT 1 to GP4, MIDI IN to GP5 and MIDI OUT 2 to GP8** with all power off before connecting SIO. The factory GP0 and GP1 selections conflict with SIO. No MIDI cable is needed for that conflict.
 
+[28 December bench log](SIO-bench-2026-12-28.md) covers the actual 1 kΩ wiring and pending transmitter test.
+
 ## One-chip bench circuit for the Pico 2 W
 
 [Printable A4 wiring sheet](SIO-1K5.pdf) · [Vector schematic](SIO-1K5.svg)
