@@ -51,7 +51,12 @@ static bool mp_browser_select(unsigned n){return n==1||n==2;}
 static bool mp_start(void){return true;}
 static void mp_load(void){}
 static void mp_stop(void){}
-void gm_line(unsigned r,unsigned c,const char *s){assert(r<30&&strlen(s)<=80);}
+static unsigned blocks;
+void gm_line(unsigned r,unsigned c,const char *s){assert(r<30&&strlen(s)<=80);
+    if(r==9){
+        blocks=0;
+        for(;*s;s++) if((unsigned char)*s==0xa0) blocks++;
+    }}
 #include "../player/gm.inc"
 int main(void){
     gm_control('?',0);gm_poll();
@@ -87,6 +92,12 @@ int main(void){
     gm_note(145,60,127);gm_row(1,tmp);gm_row(4,tmp);
     assert(tmp[21]=='='&&tmp[39]=='=');
     gm_control('V',1);assert(!meters&&gm_stream);
+    for(unsigned v=0;v<=127;v++){
+        peak[1]=v;
+        gm_row(1,tmp);
+        assert(blocks==(v+7)/8);
+    }
+    puts("PASS: VGA solid blocks for all velocities");
     puts("PASS: Atari inverse selection and live Tab switch at peak velocity");
     gm_control('O',1);assert(dest[0]==1);
     gm_control('X',1);gm_control(0,0);assert(!gm_stream);
