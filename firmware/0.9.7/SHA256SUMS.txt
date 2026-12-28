@@ -1,0 +1,2 @@
+7b0edc3de398f23e83a3759f594b0920fde5df3867d1db5a56e67c541cbe7878  PICOUPD.COM
+6664ceb6c6659f996ccd680c103d2fa9c88c210f6eab8edff51d19303a6ba35c  atari_sio_updater.uf2
