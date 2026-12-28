@@ -8,4 +8,4 @@ cc -I"$tmp" -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/check.c -o
 "$tmp/check"
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/display.c -o "$tmp/display"
 "$tmp/display"
-echo 'PASS: VGA ownership and mirrored text restoration'
+echo 'PASS: VGA ownership and independent player handover'

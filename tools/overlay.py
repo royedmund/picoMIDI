@@ -45,15 +45,13 @@ void sio_disk_mount(void){
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
-    for name,folder in [('PICOMIDI','MUSIC'),('MIRROR','TOOLS'),('DINLINK','COMMS')]:
+    for name,folder in [('PICOMIDI','MUSIC'),('DINLINK','COMMS')]:
         src=home/'atari'/name
         obj=out/(name+'.o')
         subprocess.run(['ca65',str(src)+'.s','-o',obj],check=True)
         subprocess.run(['ld65','-t','none','-o',out/(name+'.COM'),obj],check=True)
         obj.unlink()
-    edit('build_path_image.py','    sysdisk=hd.volume(parts[0],0)',"    startup+=b'MIRROR\\x9b'\n    sysdisk=hd.volume(parts[0],0)")
-    edit('package_xegs.py',r'DARK\x9b',r'DARK\x9bMIRROR\x9b')
-    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('MUSIC','PICOMIDI.COM'),('TOOLS','MIRROR.COM'),('COMMS','DINLINK.COM')]:
+    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('MUSIC','PICOMIDI.COM'),('COMMS','DINLINK.COM')]:
             data=(Path(__import__('os').environ['DIN_OUT'])/name).read_bytes()
             hd.xex(data)
             writer.add([folder],name,data)
@@ -64,10 +62,10 @@ else:
     edit(script,'    firmware Standard','    : # only the DIN VGA8 target')
     edit(script,'    git apply "$vga/firmware.patch"','    git apply "$vga/firmware.patch"\n    python3 "$DIN_HOME/tools/overlay.py" firmware')
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
-    edit(script,'==18','==21')
-    edit(script,'18 applications','21 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=3')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x03\x01')
+    edit(script,'==18','==20')
+    edit(script,'18 applications','20 applications')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=4')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x04\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'
