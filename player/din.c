@@ -2,8 +2,7 @@
 #include "pico/stdlib.h"
 #include "hardware/pio.h"
 #include "thru.pio.h"
-#include "otg_midi.h"
-#include "usb_hcd.h"
+#include "din_wire.h"
 #include "sd_player.h"
 #include <stdatomic.h>
 static _Atomic unsigned tx_count;
@@ -45,7 +44,7 @@ void din_init(void){
 /* Called on the playback core. Profile changes are gated until USB_DONE. */
 bool din_event(U s,U a,U b){
     if(gm_stream){gm_note(s,a,b);return true;}
-    if(bypass) return otg_send(s>>4,s,a,b,false);
+    if(bypass) return din_send(s>>4,s,a,b,false);
     channel(s,a,b); return true;
 }
 bool din_passthrough(void){return bypass;}
@@ -121,53 +120,4 @@ void din_row(unsigned row,U *out){
     memcpy(out,screen[row],strlen(screen[row]));
 }
 
-/* Compatibility boundary for the existing transport and SD player. No USB host. */
-static unsigned packets;
-void hcd_init(void){}
-void hcd_bus_reset(void){}
-hcd_speed_t hcd_port_speed(void){return HCD_SPEED_FULL;}
-bool otg_enumerate(void){return true;}
-bool otg_sound_ready(void){return true;}
-bool otg_is_minilab(void){return false;}
-bool otg_emt_auto_routes(void){return false;}
-bool otg_set_route(U op,U cable){return false;}
-void otg_routes(U out[5]){memcpy(out,(U[]){1,1,0,255,0},5);}
-void otg_device_info(U out[6]){memset(out,0,6);}
-uint32_t otg_packets(void){return packets;}
-uint32_t otg_failures(void){return 0;}
-bool otg_send_cable(U port,U cin,U a,U b,U c,bool verbose){
-    static const U lengths[]={0,0,2,3,3,1,2,3,3,3,3,3,2,2,3,1};
-    if(port||cin>15||!lengths[cin])return false;
-    send((U[]){a,b,c},lengths[cin]); packets++;return true;
-}
-bool otg_send(U cin,U a,U b,U c,bool v){return otg_send_cable(0,cin,a,b,c,v);}
-bool otg_send_batch_ex(U port,const U *data,uint16_t n,bool v){
-    if(!data||!n||n%4)return false;
-    for(int i=0;i<n;i+=4)
-        if(!otg_send_cable(port,data[i]&15,data[i+1],data[i+2],data[i+3],v))return false;
-    return true;
-}
-bool otg_send_batch(U port,const U *data,uint16_t n){return otg_send_batch_ex(port,data,n,false);}
-bool otg_has_input(void){return true;}
-int otg_receive(U out[64],uint16_t *actual){
-    static U msg[3],len,run;
-    *actual=0;
-    while(uart_is_readable(uart1)&&*actual<64){
-        U b=uart_getc(uart1),cin=0;
-        if(b>=248){memcpy(out+*actual,(U[]){15,b,0,0},4);*actual+=4;continue;}
-        if(b>=128 && b!=247){len=0;run=b;}
-        if(!run)continue;
-        if(!len && run<240 && b<128)msg[len++]=run;
-        msg[len++]=b;
-        if(run==240){
-            if(b==247){cin=4+len;run=0;}
-            else if(len==3)cin=4;
-        }else if(run>=240){len=run=0;continue;}
-        else if(len==((run&224)==192?2:3))cin=run>>4;
-        if(cin){
-            U *p=out+*actual;memset(p,0,4);p[0]=cin;
-            memcpy(p+1,msg,len);*actual+=4;len=0;
-        }
-    }
-    return *actual?1:0;
-}
+#include "serial.inc"

@@ -17,7 +17,7 @@ VGAGM adds independent VGA monitoring, identity polling, SD configuration, user 
 **0.8.5 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The Atari is the primary display for BW-DOS, keyboard input and Atari graphics. VGA is an independent secondary display. The Pico reads Standard MIDI Files
-from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
+from SD, schedules events and drives DIN MIDI.
 The portable [routing engine](player/engine.c) and [instrument profiles](profiles)
 are independent of the Atari SIO and VGA code.
 
@@ -139,8 +139,8 @@ standalone test. Run `bash tests/run.sh` for portable tests.
 The DIN player is a new client based on the routing ideas in
 [VGAMULTI](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA)
 and [Atari XE MIDI Player](https://github.com/royedmund/Atari-XE-Midi-Player).
-Legacy utilities remain on the image. USB-specific controller features and
-old automatic SysEx setup in legacy players are outside the new profile system.
+Legacy utilities use the same DIN connection. Their
+automatic SysEx setup is outside the new profile system.
 Full DIN hardware verification is pending. Check SIO, SD, VGA, Wi-Fi and MIDI individually
 before relying on this build.
 

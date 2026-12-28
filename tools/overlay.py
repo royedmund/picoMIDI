@@ -49,6 +49,8 @@ void sio_disk_mount(void){
     for target in (video,fw/'wifi/player.inc'):
         edit(target,'0.7.43"', '" DIN_VERSION')
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
+    from serial_stage import convert
+    convert(fw)
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
     subprocess.run([sys.executable,'PICO/tools/build_picoupd.py',out/'PICOUPD.COM'],check=True)
@@ -58,13 +60,25 @@ elif sys.argv[1]=='image':
         subprocess.run(['ca65',*(['-D','VGAGM=1'] if name=='VGAGM' else []),str(src)+'.s','-o',obj],check=True)
         subprocess.run(['ld65','-t','none','-o',out/(name+'.COM'),obj],check=True)
         obj.unlink()
-    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('MUSIC','VGAGM.COM'),('COMMS','DINLINK.COM')]:
+    from serial_stage import clients
+    clients(out)
+    edit('package_xegs.py' ,'        parts[1] = hd.apply',"""        from serial_stage import labels
+        for folder in ('MUSIC','TOOLS','COMMS'):
+            for name,data in hd.contents(dev,[folder]).items():
+                if not name.endswith('.COM'):continue
+                clean=labels(data)
+                if data!=clean:
+                    hd.xex(clean)
+                    writer.add([folder],name,clean,overwrite=True)
+                    expected[folder,name]=hd.sha(clean)
+        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('MUSIC','VGAGM.COM'),('COMMS','DINLINK.COM')]:
             data=(Path(__import__('os').environ['DIN_OUT'])/name).read_bytes()
             hd.xex(data)
             writer.add([folder],name,data,overwrite=name=='PICOUPD.COM')
             expected[folder,name]=hd.sha(data)
         parts[1] = hd.apply""")
 else:
+    shutil.copyfile(home/'tools/serial_stage.py','serial_stage.py')
     client='PICO/tools/build_picoupd.py'
     edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.4'")
     edit(client,'diag(BUF+6,28); E(0x60)', '''diag(BUF+6,28)
@@ -86,8 +100,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=3')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x03\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=4')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x04\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'
