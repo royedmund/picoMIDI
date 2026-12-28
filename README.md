@@ -1,4 +1,8 @@
 # picoMIDI • Atari XE / XEGS
+**0.9.3 SC-55 bench build** · [Setup and controls](docs/SC55.md) · [USB firmware](firmware/0.9.3/atari_sio_updater.uf2) · [Profile](profiles/SC55.CFG)
+
+Press C while stopped in VGAGM or VGAMULTI to select the Sound Canvas. Keep the 0.9.2 launchers and disk.
+
 **0.9.2 bench build** · [BOOTSEL UF2](firmware/0.9.2/atari_sio_updater.uf2) · [Atari controls](docs/VGAGM.md) · [VGAMULTI guide](docs/VGAMULTI.md) · [DIN test](docs/DIN-test.md)
 
 On 0.9.0 keep the current disk image. After installing the UF2 run VGAGM and press A once idle to enter VGAMULTI. Tab switches between browser and visualiser. For direct launch replace the older VGAMULTI.COM in D2:>MUSIC with [this client](firmware/0.9.2/VGAMULTI.COM). [Clean image for a spare card](firmware/0.9.2/PICOHD.zip) replaces all four drives.

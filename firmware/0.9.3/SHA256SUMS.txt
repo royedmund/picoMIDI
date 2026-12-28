@@ -1,0 +1,2 @@
+5b717efddc7c5ed6304be5ac5cbe97a5b9d0e6f35d97b8a45dd42eec48d90791  atari_sio_updater.uf2
+c9d3f0cf3c61cd1a53b06ac678245f6978b74c5ad4408728fc69658927b0a0b7  ATARISIO.UPD
