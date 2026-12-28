@@ -101,6 +101,7 @@ else:
     shutil.copyfile(home/'tools/serial_stage.py','serial_stage.py')
     client='PICO/tools/build_picoupd.py'
     edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.5'")
+    edit(client,'((2,4,5),(8,9)', '((2,3,4,5,6),(8,9)')
     edit(client,'    version(BUF+8,4); version(BUF+11,5)', '''    version(BUF+8,4); version(BUF+11,5)
     # Boot snapshots only. No added SIO operations or changes to write checks.
     for row,mask,values in (
