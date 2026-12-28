@@ -5,7 +5,10 @@
 #include "otg_midi.h"
 #include "usb_hcd.h"
 #include "sd_player.h"
-static void din_byte(uint8_t b){uart_putc_raw(uart1,b);}
+#include <stdatomic.h>
+static _Atomic unsigned tx_count;
+static unsigned din_read(void){return uart_get_hw(uart1)->dr;}
+static void din_byte(uint8_t b){uart_putc_raw(uart1,b);tx_count++;}
 static uint32_t now_ms(void){return to_ms_since_boot(get_absolute_time());}
 #include "ff.h"
 static bool read_cfg(const char *path,char *buf,unsigned capacity){
@@ -46,7 +49,7 @@ bool din_event(U s,U a,U b){
     channel(s,a,b); return true;
 }
 bool din_passthrough(void){return bypass;}
-void din_legacy(void){bypass=true;}
+void din_legacy(void){gm_end();bypass=true;}
 void din_poll(void){
     gm_poll();
     if(scanning || live){
@@ -55,6 +58,7 @@ void din_poll(void){
     }
 }
 void din_control(int c,int busy){
+    if(session)gm_end();
     static unsigned index;
     static bool pending;
     if(busy){

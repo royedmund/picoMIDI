@@ -26,7 +26,10 @@ static uint8_t wire[256];static unsigned count,clock_ms;
 static void din_byte(uint8_t b){assert(count<sizeof wire);wire[count++]=b;}
 static uint32_t now_ms(void){return clock_ms;}
 #include "../player/engine.c"
-#define uart_is_readable(x) 0
+#define tx_count count
+static unsigned q[10],pos,end;
+#define uart_is_readable(x) (pos<end)
+static unsigned din_read(void){return q[pos++];}
 #define uart_getc(x) 0
 static bool bypass;
 static int mp_state(void){return 0;}
@@ -72,5 +75,15 @@ int main(void){
     gm_control('X',1);gm_control(0,0);assert(!gm_stream);
     assert(write_file("0:/PROFILES/41/41020000.A","bad",3,false));
     gm_control('G',0);assert(muted==2&&dest[0]==2);
+    count=0;gm_control('T',0);
+    for(int i=0;i<3;i++){clock_ms+=500;gm_poll();}
+    assert(!test_step&&count==18&&!memcmp(wire,(U[]){144,60,72,128,60,0,145,60,72,129,60,0,153,36,72,137,36,0},18));
+    gm_control('T',0);gm_control('X',0);assert(!test_step&&wire[21]==128);
+    gm_control('S',0);
+    for(int i=0;i<6;i++)q[end++]=inquiry[i];
+    q[end++]=0x90;q[end++]=0x800;gm_poll();clock_ms+=1010;gm_control(0,0);
+    assert(echo&&strstr(message,"ECHO")&&notes==1&&rx_count==8&&errors==1);
+    gm_control(27,0);assert(!session);
+    puts("PASS: direct DIN test, cancellation, echo, input and error counters");
     puts("PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery");
 }

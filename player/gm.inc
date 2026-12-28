@@ -123,12 +123,31 @@ static bool system_ok(unsigned n){
     for(unsigned i=7;i<n;i++)sum+=answer[i];
     return !(sum&127);
 }
-static unsigned bytes;
+static unsigned bytes,rx_count,errors,notes;
+static bool echo;
+static const U inquiry[]={240,126,127,6,1,247};
+// Independent of the SMF reader, saved routing, and device type.
+static unsigned test_step;
+static uint32_t test_due;
+static const U test_ch[]={0,1,9};
+static void tone(bool on){
+    unsigned ch=test_ch[test_step-1];
+    send((U[]){(on?144:128)|ch,ch==9?36:60,on?72:0},3);
+}
+static void cancel_test(void){
+    if(test_step)tone(false);
+    test_step=0;
+}
+static void gm_end(void){
+    cancel_test();
+    session=searching=false;
+}
+
 static bool received;
 static void gm_scan(void){
     while(uart_is_readable(uart1))(void)uart_getc(uart1);
     bytes=0;received=reading=false;searching=true;
-    send((U[]){240,126,127,6,1,247},6);expires=now_ms()+1000;
+    echo=false;send(inquiry,sizeof inquiry);expires=now_ms()+1000;
     report("IDENTITY REQUEST / WAITING FOR REPLY");
 }
 static void gm_input(U b){
@@ -136,6 +155,7 @@ static void gm_input(U b){
     if(b==240){bytes=1;answer[0]=b;return;}
     if(!bytes)return;
     if(b==247){
+        if(!reading&&bytes==5&&!memcmp(answer,inquiry,5))echo=true;
         if(reading){received=system_ok(bytes);if(!received)bytes=0;return;}
         if((bytes==14||bytes==16)&&bytes==(answer[5]?14u:16u)&&answer[1]==126&&
            answer[2]<127&&answer[3]==6&&answer[4]==2)received=true;
@@ -145,7 +165,20 @@ static void gm_input(U b){
 }
 static void gm_poll(void){
     if(searching && (int32_t)(now_ms()-expires)>2000){searching=false;report("SCAN EXPIRED / S RETRY");}
-    if(searching)for(int i=0;i<32&&uart_is_readable(uart1);i++)gm_input(uart_getc(uart1));
+    if(!session)return;
+    if(test_step && (int32_t)(now_ms()-test_due)>=0){
+        tone(false);
+        if(test_step==3){test_step=0;report("TEST SENT ON CH 01 02 10");}
+        else {test_step++;tone(true);test_due=now_ms()+500;}
+    }
+    for(int i=0;i<64&&uart_is_readable(uart1);i++){
+        unsigned raw=din_read();
+        rx_count++;
+        if(raw&0xf00){errors++;bytes=0;continue;}
+        U b=raw;
+        if((b&240)==144)notes++;
+        if(searching)gm_input(b);
+    }
 }
 static void gm_list(int step){
     U info[40];
@@ -173,14 +206,22 @@ void gm_control(int c,int busy){
         gm_stream=false;playing=0;
         report(mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED / B NEXT OR P PLAY");
     }
+    if(c==27)gm_end();
     if(c==27||c=='X'){
+        cancel_test();
         if(awaiting)mp_stop();
         awaiting=searching=false;report("STOPPED");
         return;
     }
+    if(test_step && c!='?')return;
+    if(c=='?')cancel_test();
     if(awaiting){if(mp_state()!=MP_LOADING)gm_start();return;}
     if(!session||c=='?'){
         stop();session=true;track=tracks=0;song[0]=0;gm_scan();return;
+    }
+    if(c=='T'){
+        searching=false;test_step=1;tone(true);test_due=now_ms()+500;
+        report("DIRECT TEST / CH 01 02 10");return;
     }
     if(c=='S'){gm_scan();return;}
     if(c=='G'){choose(gaia_key,5,NULL);return;}
@@ -195,7 +236,10 @@ void gm_control(int c,int busy){
     }
     if(searching){
         if(received)choose(answer+5,bytes-9,answer);
-        else if((int32_t)(now_ms()-expires)>=0)choose(gm_key,5,NULL);
+        else if((int32_t)(now_ms()-expires)>=0){
+            choose(gm_key,5,NULL);
+            if(echo)report("REQUEST ECHO / CHECK LOOP OR THRU");
+        }
         else return;
     }
     if(!model_len){choose(gm_key,5,NULL);return;}
@@ -240,6 +284,12 @@ void gm_row(unsigned row,U *out){
     const char *name=device?device->name:"GENERAL MIDI";
     const char *state=searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
     unsigned col=7;
+    if(row==0||row==8||row==16){
+        char stats[81];
+        snprintf(stats,sizeof stats,"  T TEST  TX %u  RX %u  9x %u  ERR %u  %s",
+                 tx_count,rx_count,notes,errors,echo?"ECHO":"");
+        gm_line(6,3,stats);
+    }
     if(row<16){
         unsigned d=dest[row],v=peak[row],p=patch[row];
         if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
