@@ -62,16 +62,20 @@ elif sys.argv[1]=='image':
         obj.unlink()
     from serial_stage import clients
     clients(out)
-    edit('package_xegs.py' ,'        parts[1] = hd.apply',"""        from serial_stage import labels
+    # Patch the fresh base volume in place before any new allocations.
+    # Reallocating files leaves superseded status screens in free sectors.
+    edit('package_xegs.py','        dev = hd.volume(parts[1],1)',"""        from serial_stage import labels
+        initial = hd.volume(parts[1],1)
+        original = hd.inventory(initial)
+        target = original.copy()
         for folder in ('MUSIC','TOOLS','COMMS'):
-            for name,data in hd.contents(dev,[folder]).items():
-                if not name.endswith('.COM'):continue
-                clean=labels(data)
-                if data!=clean:
-                    hd.xex(clean)
-                    writer.add([folder],name,clean,overwrite=True)
-                    expected[folder,name]=hd.sha(clean)
-        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('MUSIC','VGAGM.COM'),('COMMS','DINLINK.COM')]:
+            for name,data in hd.contents(initial,[folder]).items():
+                if name.endswith('.COM'):
+                    target[folder,name]=hd.sha(labels(data))
+        parts[1]=labels(parts[1])
+        dev=hd.volume(parts[1],1)
+        if hd.inventory(dev)!=target:raise ValueError('D2 client conversion mismatch')""")
+    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('MUSIC','VGAGM.COM'),('COMMS','DINLINK.COM')]:
             data=(Path(__import__('os').environ['DIN_OUT'])/name).read_bytes()
             hd.xex(data)
             writer.add([folder],name,data,overwrite=name=='PICOUPD.COM')
