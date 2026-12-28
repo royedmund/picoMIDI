@@ -74,9 +74,19 @@ static bool recall(void){
     return true;
 }
 #include "rack.inc"
+static void invert(U *out);
+#include "rd6.inc"
 static void gm_note(U s,U a,U b){
     unsigned ch=s&15,op=s&240;
     if(op<128||op>=240||(muted&(1u<<ch)))return;
+    if(!rack&&rd.map&&ch==9){
+        if((op!=128&&op!=144)||!module[RD])return;
+        a=module[RD]->notes[a&127];
+        if(a>=128)return;
+        if(op==144&&b)peak[ch]=b;
+        din_byte(op|(rd.channel-1));din_byte(a);din_byte(b);
+        return;
+    }
     if(rack&&!translate(ch,op,&a))return;
     if(op==144 && b)peak[ch]=b;
     if(op==192)patch[ch]=a;
@@ -147,6 +157,7 @@ static void cancel_test(void){
     test_step=0;
 }
 static void gm_end(void){
+    rd_stop();rd_open=false;
     cancel_test();
     session=searching=false;
 }
@@ -330,6 +341,10 @@ static void gm_start(void){
     started_ms=now_ms();bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
 }
 void gm_control(int c,int busy){
+    if(rd_open){
+        rd_key(c);
+        if(c!=27&&c!='?'&&c!=1)return;
+    }
     if(c==127||c=='V'){meters=!meters;return;}
     if(busy){
         if(c=='X'||c==27){aborted=true;mp_stop();report("STOPPING");}
@@ -364,11 +379,14 @@ void gm_control(int c,int busy){
     }
     if(!session||c=='?'||c==1){
         rack=c==1;model_len=0;device=NULL;memset(target,0,16);
-        stop();meters=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
+        rd_load();stop();meters=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
     }
     if(c=='T'){
         searching=false;test_step=1;tone(true);test_due=now_ms()+500;
         report("DIRECT TEST / CH 01 02 10");return;
+    }
+    if(c=='0'&&!searching&&!awaiting&&!building&&!rack){
+        rd_open=true;rd_confirm=false;report("P PLAY / T TEST / W SAVE");return;
     }
     if(c=='S'){gm_scan();return;}
     if(c=='C'){choose(sc55_key,5,NULL);return;}
@@ -447,6 +465,7 @@ void gm_control(int c,int busy){
     }
 }
 void gm_row(unsigned row,U *out){
+    if(rd_open){rd_row(row,out);return;}
     char linebuf[81]={0};
     const char *name=device?device->name:"GENERAL MIDI";
     const char *state=building?"MIX":test_step?"TEST":searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
@@ -464,19 +483,21 @@ void gm_row(unsigned row,U *out){
         gm_line(7,2,rack?"      IN    OUT   MODULE    PC    INSTRUMENT         VELOCITY            LIVE":
                            "      IN    OUT   PART      GM    INSTRUMENT         VELOCITY            LIVE");
         gm_line(1,6,rack?"  VGAMULTI    Shared DIN 1     N Module    Z Split    A Solo":
-                         "  VGAGM       Single profile   A Multi");
+                         "  VGAGM       Single profile   A Multi    0 RD-6");
     }
     if(row<16){
         unsigned d=dest[row],v=peak[row],p=patch[row];
+        bool drum_route=!rack&&rd.map&&row==9;
+        if(drum_route)d=rd.channel;
         levels[row]=v;
         if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
         bool off=muted&(1u<<row);
-        const char *part=rack?module_name[target[row]]:off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
+        const char *part=drum_route?"RD-6":rack?module_name[target[row]]:off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
         col=row==cursor?3:off?4:d==10?6:7;
         // VGA line() subtracts 32, so 0xA0 renders as an inverse space (solid block).
         static const char bar[] = "\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0";
         snprintf(linebuf,81,"  %c   %02u    %02u    %-7s   %03u   %-17.17s  %-16.*s    %s",
-            row==cursor?'>':' ',row+1,d,part,p+1,instrument(row),(int)((v+7)/8),bar,off?"OFF":"ON");
+            row==cursor?'>':' ',row+1,d,part,p+1,drum_route?"RD-6 drums":instrument(row),(int)((v+7)/8),bar,off?"OFF":"ON");
         gm_line(row+8,col,linebuf);
     }else{
         unsigned y=0;

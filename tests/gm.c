@@ -145,6 +145,37 @@ int main(void){
     gm_control('C',0);assert(unit==17&&muted==1);
     gm_control('A',0);gm_control('C',0);assert(rack&&sc55&&muted==1&&unit==17);
     gm_control('U',0);gm_control('W',0);gm_control('A',0);gm_control('C',0);assert(!rack&&unit==17);
+    gm_control('0',0);assert(rd_open&&rd.channel==10&&!rd.map);
+    count=0;
+    for(int i=0;i<8;i++){
+        gm_control('1'+i,0);gm_control('T',0);
+        assert(!memcmp(wire+6*i,(U[]){153,rd_note[i],100,137,rd_note[i],0},6));
+    }
+    gm_control('1',0);gm_control(' ',0);gm_control('J',0);
+    gm_control('9',0);gm_control(' ',0);gm_control('J',0);gm_control('L',0);
+    gm_control('C',0);gm_control('N',0);gm_control('U',0);
+    gm_control('M',0);gm_control('E',0);
+    assert(rd.first==0&&rd.last==1&&rd.pattern[1].length==1);
+    count=0;gm_control('P',0);
+    for(int i=0;i<125;i++)rd_ms();
+    assert(rd_slot==1&&count==9&&!memcmp(wire,(U[]){153,36,127,137,36,0,153,36,127},9));
+    for(int i=0;i<24;i++)gm_row(i,tmp);
+    gm_control('X',0);assert(!rd_run&&count==12);
+    gm_control('D',0);gm_control('W',0);assert(rd_bank==0);
+    gm_control('H',0);gm_control('W',0);assert(rd_bank==1);
+    assert(write_file(rd_path[1],"bad",3,false));
+    rd_loaded=false;rd_load();assert(rd_bank==0&&rd.channel==10&&rd.map);
+    gm_control('G',0);count=0;gm_control('P',0);
+    for(int i=0;i<499;i++)rd_ms();
+    assert(count==25&&wire[0]==250);
+    for(int i=1;i<25;i++)assert(wire[i]==248);
+    gm_control('X',0);gm_control('R',0);assert(wire[25]==252&&wire[26]==251);
+    for(int i=0;i<2500;i++)rd_ms();
+    assert(!rd_run&&wire[count-1]==252);
+    gm_control('0',0);assert(!rd_open);
+    count=0;gm_note(153,38,90);gm_note(137,38,0);gm_note(201,1,0);gm_note(153,12,80);
+    assert(count==6&&!memcmp(wire,(U[]){153,40,90,137,40,0},6));
+    puts("PASS: RD-6 voices, accent, chain timing, SD recovery, DIN clock, watchdog and GM filtering");
     puts("PASS: SC-55 selection, routing, RQ1, recall and rack isolation");
     puts("PASS: VGAMULTI split, note off, shuffle, profile isolation and stop");
     puts("PASS: Atari folder entry, page boundary, parent, empty and Return playback");
