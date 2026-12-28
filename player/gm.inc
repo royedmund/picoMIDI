@@ -16,14 +16,6 @@ static const char gm_default[]=
 static const char gaia_default[]=
  "ROLAND GAIA SH-01\nsynth+keyboard\n15 GM2 PCM parts + 1 synth / drums on 10\nSelect synth RX/TX on the GAIA and match with H\nGM2 System On (manual) / Roland model 00 00 41\nFFFF\n0\nF0 7E 7F 09 03 F7\n";
 static void report(const char *s){snprintf(message,sizeof message,"%.40s",s);}
-static void gm_note(U s,U a,U b){
-    unsigned ch=s&15,op=s&240;
-    if(op<128||op>=240||(muted&(1u<<ch)))return;
-    if(op==144 && b)peak[ch]=b;
-    if(op==192)patch[ch]=a;
-    din_byte(op|(dest[ch]-1));din_byte(a);
-    if(op!=192&&op!=208)din_byte(b);
-}
 static bool directory(const char *p){
     FRESULT rc=f_mkdir(p);
     return rc==FR_OK||rc==FR_EXIST;
@@ -80,6 +72,16 @@ static bool recall(void){
     if(!automatic){unit=p->id;memcpy(revision,p->rev,4);}
     return true;
 }
+#include "rack.inc"
+static void gm_note(U s,U a,U b){
+    unsigned ch=s&15,op=s&240;
+    if(op<128||op>=240||(muted&(1u<<ch)))return;
+    if(rack&&!translate(ch,op,&a))return;
+    if(op==144 && b)peak[ch]=b;
+    if(op==192)patch[ch]=a;
+    din_byte(op|(dest[ch]-1));din_byte(a);
+    if(op!=192&&op!=208)din_byte(b);
+}
 static void choose(const U *keybytes,int len,const U *reply){
     searching=false;automatic=reply!=NULL;generic=keybytes==gm_key;
     gaia=len==5&&!memcmp(keybytes,gaia_key,5);
@@ -100,6 +102,7 @@ static void choose(const U *keybytes,int len,const U *reply){
     if(writable && f_stat(path,&fi)==FR_NO_FILE)writable=write_file(path,defaults,strlen(defaults),true);
     cursor=0;extras=0;muted=0;synth=gaia?1:0;
     bool loaded=recall();
+    if(rack&&rack_load())loaded=true;
     int slot=load_path(path,model,len,unit);
     device=slot>=0?profile_at(slot):NULL;
     if(!loaded)for(int i=0;i<16;i++){
@@ -107,7 +110,7 @@ static void choose(const U *keybytes,int len,const U *reply){
         if(device&&!(device->mask&(1u<<i)))muted|=1u<<i;
     }
     if(!device)report("CFG INVALID OR MISSING / GM ROUTING");
-    else if(!writable||!save_setup())report("PROFILE SAVE FAILED / RAM ONLY");
+    else if(!writable||!(rack?rack_save():save_setup()))report("PROFILE SAVE FAILED / RAM ONLY");
     else if(!reply && generic)report("GM FALLBACK / G GAIA OR S SCAN");
     else if(!gaia && reply && !strcmp(device->name,"GENERAL MIDI"))report("UNKNOWN / GM FALLBACK OR G GAIA");
     else report(loaded?"PROFILE RECALLED":"PROFILE SAVED");
@@ -183,7 +186,12 @@ static void gm_poll(void){
 // Atari uses a cached page. Drawing SIO rows must never rescan a directory.
 enum { PAGE_ROWS=14 };
 static unsigned folders,page_start,return_to;
-static bool child,limited,list_error;
+static bool child,limited,list_error,building,playlist,aborted;
+static unsigned remaining;
+static void queue_cancel(void){
+    if(building){U data[40];mp_random_reply(2,data);}
+    building=false;
+}
 static char page_names[PAGE_ROWS][33],location[33];
 static void show_page(void){
     page_start=track?1+((track-1)/PAGE_ROWS)*PAGE_ROWS:1;
@@ -197,6 +205,7 @@ static void show_page(void){
     strcpy(song,track?page_names[track-page_start]:"");
 }
 static void open_list(unsigned folder,unsigned select){
+    playlist=false;queue_cancel();
     U r[40],d[40];
     mp_browser_reply(folder?4:1,folder,r);
     bool failed=r[4]!=0;
@@ -245,7 +254,13 @@ static const char *instrument(unsigned i){
       "Fret noise","Breath noise","Seashore","Bird tweet","Telephone","Helicopter","Applause","Gunshot"
     };
     _Static_assert(sizeof names/sizeof *names==128,"GM programs");
-    if(gaia&&dest[i]==synth&&synth)return "GAIA synth";
+    if(rack&&target[i]==EMT){
+        static const char *const emt[]={"Piano 1","Piano 2","E.Piano 1","E.Piano 2","Harpsichord","Guitar","Strings","Brass","Choir","Upright bass","Electric bass","Slap bass"};
+        unsigned p=patch[i];return p<12?emt[p]:"EMT-10";
+    }
+    if(rack&&target[i]==FB)return "FM voice";
+    if(rack&&target[i]==RD)return "RD-6 drums";
+    if(gaia&&(!rack||target[i]==BASE||target[i]==GAIA)&&dest[i]==synth&&synth)return "GAIA synth";
     if(dest[i]==10)return "Drum kit";
     return names[patch[i]&127];
 }
@@ -256,7 +271,7 @@ static void invert(U *out){
 static void atari_view(unsigned row,U *out,const char *state){
     char s[41]={0};
     bool highlight=row==0;
-    if(!row)snprintf(s,41," %-10s    %-4s      TAB  %-9s",meters?"CHANNELS":"MIDI FILES",state,meters?"FILES":"CHANNELS");
+    if(!row)snprintf(s,41," %-10s    %-4s      TAB  %-9s",meters?"CHANNELS":rack?"VGAMULTI":"MIDI FILES",state,meters?"FILES":"CHANNELS");
     else if(row==1){
         if(meters)snprintf(s,41," %.32s",song[0]?song:"No song selected");
         else snprintf(s,41," %s%.32s",child?"/MIDI/":"",location);
@@ -271,7 +286,7 @@ static void atari_view(unsigned row,U *out,const char *state){
         snprintf(s,41," %02u:%02u  %.31s",sec/60%100,sec%60,meters?"Elapsed":song);
     }
     else if(row==22)strcpy(s,meters?" J/K Select    M Mute    O Map":" -/+ Move    </> Page    BACKSPACE Up");
-    else if(row==21)strcpy(s,meters?" I Original route   W Save settings":" RETURN Open folder or play    L Root");
+    else if(row==21)strcpy(s,meters?(rack?" N Module   Z Split   W Save settings":" I Original route   W Save settings"):" RETURN Open folder or play    L Root");
     else if(row==20)snprintf(s,41,"%.40s",message);
     else if(meters&&row<19){
         unsigned i=row-3;
@@ -294,6 +309,15 @@ static void atari_view(unsigned row,U *out,const char *state){
     memset(out,32,40);memcpy(out,s,strlen(s));
     if(highlight)invert(out);
 }
+static void queue_tick(bool begin){
+    U data[40];mp_random_reply(begin?3:1,data);
+    building=data[4]==6;
+    if(building){report("SHUFFLING / X CANCEL");return;}
+    if(data[4]||!data[5]){report("NO PLAYLIST / L ROOT");return;}
+    playlist=true;child=limited=list_error=false;
+    folders=0;tracks=data[5];track=1;strcpy(location,"/MIDI / SHUFFLE");
+    show_page();report("RETURN PLAY QUEUE / X STOP");
+}
 static void gm_start(void){
     awaiting=false;
     if(!mp_start()){report("LOAD FAILED / CHECK MIDI FILE");return;}
@@ -303,24 +327,38 @@ static void gm_start(void){
 void gm_control(int c,int busy){
     if(c==127||c=='V'){meters=!meters;return;}
     if(busy){
-        if(c=='X'||c==27){mp_stop();report("STOPPING");}
+        if(c=='X'||c==27){aborted=true;mp_stop();report("STOPPING");}
         return;
     }
+    bool advance=false;
     if(gm_stream){
         gm_stream=false;playing=0;
+        if(rack&&!c&&!aborted){
+            if(mp_state()==MP_ERROR)advance=skip_bad&&remaining;
+            else if(playlist&&track<tracks)advance=true;
+            else if(repeat){if(playlist)move_list(1);c='P';}
+        }
         report(mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED / B NEXT OR P PLAY");
     }
     if(c==27)gm_end();
     if(c==27||c=='X'){
-        cancel_test();
+        queue_cancel();cancel_test();
         if(awaiting)mp_stop();
         awaiting=searching=false;report("STOPPED");
         return;
     }
-    if(test_step && c!='?')return;
-    if(c=='?')cancel_test();
-    if(awaiting){if(mp_state()!=MP_LOADING)gm_start();return;}
-    if(!session||c=='?'){
+    if(building){queue_tick(false);return;}
+    if(c=='A'&&!test_step&&!awaiting&&!searching)c=rack?'?':1;
+    if(test_step && c!='?'&&c!=1)return;
+    if(c=='?'||c==1)cancel_test();
+    if(awaiting){
+        if(mp_state()==MP_LOADING)return;
+        gm_start();
+        if(playing||!rack||!skip_bad||!remaining)return;
+        advance=true;
+    }
+    if(!session||c=='?'||c==1){
+        rack=c==1;model_len=0;device=NULL;memset(target,0,16);
         stop();meters=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
     }
     if(c=='T'){
@@ -347,6 +385,10 @@ void gm_control(int c,int busy){
         else return;
     }
     if(!model_len){choose(gm_key,5,NULL);return;}
+    if(advance){remaining--;move_list(1);c='P';}
+    if(rack&&c=='Q'){queue_tick(true);return;}
+    if(rack&&c=='L'&&meters){repeat=!repeat;report(repeat?"LOOP ON / W SAVE":"LOOP OFF / W SAVE");return;}
+    if(rack&&c=='E'){skip_bad=!skip_bad;report(skip_bad?"SKIP ERRORS ON / W SAVE":"SKIP ERRORS OFF / W SAVE");return;}
     switch(c){
     case 'B':case '+':case 29:move_list(1);break;
     case 'F':case '-':case 28:move_list(-1);break;
@@ -356,11 +398,22 @@ void gm_control(int c,int busy){
     case 155:case 13:case 'P':
         if(!track){report("EMPTY / L ROOT");break;}
         if(track<=folders){return_to=track;report("BACKSPACE UP / RETURN PLAY");open_list(track,1);break;}
+        aborted=false;
+        if(!advance)remaining=tracks-track;
         if(!mp_browser_select(track-folders)){report("L REFRESH FILES");break;}
         mp_load();
+        if(rack&&skip_bad&&remaining&&mp_state()==MP_ERROR){
+            awaiting=true;report("BAD FILE / SKIPPING");return;
+        }
         if(mp_state()==MP_LOADING){awaiting=true;report("LOADING / X CANCEL");}
         else gm_start();
         break;
+    case 'N':
+        if(rack){
+            assign(cursor,(target[cursor]+1)%TARGETS);
+            report(collision()?"SHARED OUTPUT / O CHANGE CHANNEL":"MODULE CHANGED / W SAVE");
+        }break;
+    case 'Z':if(rack)split();break;
     case 'J':cursor=(cursor+15)%16;break;
     case 'K':cursor=(cursor+1)%16;break;
     case 'M':muted^=1u<<cursor;report("MUTE CHANGED / W SAVE");break;
@@ -373,7 +426,7 @@ void gm_control(int c,int busy){
         {char path[56];snprintf(path,sizeof path,"%s.CFG",root);
          int slot=load_path(path,model,model_len,unit);device=slot>=0?profile_at(slot):NULL;}
         report("MANUAL ID / W SAVE");break;
-    case 'W':report(save_setup()?"SETTINGS SAVED AND VERIFIED":"SAVE FAILED / CHECK SD");break;
+    case 'W':report((rack?rack_save():save_setup())?"SETTINGS SAVED AND VERIFIED":"SAVE FAILED / CHECK SD");break;
     case 'R':
         if(!gaia||unit<16||unit>31){report("SELECT GAIA / CHECK DEVICE ID");break;}
         while(uart_is_readable(uart1))(void)uart_getc(uart1);
@@ -390,20 +443,29 @@ void gm_control(int c,int busy){
 void gm_row(unsigned row,U *out){
     char linebuf[81]={0};
     const char *name=device?device->name:"GENERAL MIDI";
-    const char *state=test_step?"TEST":searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
+    const char *state=building?"MIX":test_step?"TEST":searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
     unsigned col=7;
     if(row==0||row==8||row==16){
         char stats[81];
         snprintf(stats,sizeof stats,"  DIN     TX %u  RX %u  9x %u  ERR %u  %s",
                  tx_count,rx_count,notes,errors,echo?"ECHO":"");
         gm_line(6,3,stats);
+        if(rack){
+            snprintf(stats,sizeof stats,"  Q Shuffle    L Loop (meters) %-3s    E Skip errors %-3s   %s",
+                     repeat?"ON":"OFF",skip_bad?"ON":"OFF",collision()?"SHARED CHANNEL":"");
+            gm_line(24,3,stats);
+        }else gm_line(24,7,"");
+        gm_line(7,2,rack?"      IN    OUT   MODULE    PC    INSTRUMENT         VELOCITY            LIVE":
+                           "      IN    OUT   PART      GM    INSTRUMENT         VELOCITY            LIVE");
+        gm_line(1,6,rack?"  VGAMULTI    Shared DIN 1     N Module    Z Split    A Solo":
+                         "  VGAGM       Single profile   A Multi");
     }
     if(row<16){
         unsigned d=dest[row],v=peak[row],p=patch[row];
         levels[row]=v;
         if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
         bool off=muted&(1u<<row);
-        const char *part=off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
+        const char *part=rack?module_name[target[row]]:off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
         col=row==cursor?3:off?4:d==10?6:7;
         snprintf(linebuf,81,"  %c   %02u    %02u    %-7s   %03u   %-17.17s  %-16.*s    %s",
             row==cursor?'>':' ',row+1,d,part,p+1,instrument(row),(int)((v+7)/8),"################",off?"OFF":"ON");
@@ -425,7 +487,7 @@ void gm_row(unsigned row,U *out){
             break;
         case 22:y=28;snprintf(linebuf,81,"  Y SysEx     %.62s",device?device->sysex:"");
             break;
-        case 23:y=4;snprintf(linebuf,81,"  %.75s",device?device->controls:"");
+        case 23:y=4;if(rack&&target[cursor]&&module[target[cursor]])snprintf(linebuf,81,"  %.75s",module[target[cursor]]->controls);else snprintf(linebuf,81,"  %.75s",device?device->controls:"");
             break;
         }
         gm_line(y,row==19?3:row==16||row==18?6:7,linebuf);

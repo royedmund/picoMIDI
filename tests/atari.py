@@ -55,3 +55,8 @@ cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84
 print('PASS: BW-DOS COM entry points, player and THRU')
+cpu,m=load('VGAMULTI')
+m[764]=255
+assert run(cpu,0xffff)==list(range(64,88))
+assert (release/'VGAMULTI.COM').read_bytes() != (release/'VGAGM.COM').read_bytes()
+print('PASS: VGAMULTI launcher and player SIO rows')

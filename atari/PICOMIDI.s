@@ -8,7 +8,11 @@ start:
     lda #0
     sta row
 .ifdef VGAGM
+ .ifdef VGAMULTI
+    lda #1
+ .else
     lda #63
+ .endif
     sta command
     jmp poll
 .endif

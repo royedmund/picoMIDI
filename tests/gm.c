@@ -44,7 +44,10 @@ static void mp_browser_reply(unsigned op,unsigned n,U *r){
     r[7]=inside?2:0;
     strcpy((char*)r+8,op==3?"BAND":op==2?inside?"CHILD.MID":"TEST.MID":inside?"BAND":"/MIDI");
 }
-static bool mp_browser_select(unsigned n){return n==1;}
+static void mp_random_reply(unsigned op,U *r){
+    memset(r,0,40);r[4]=op==3?6:0;r[5]=2;
+}
+static bool mp_browser_select(unsigned n){return n==1||n==2;}
 static bool mp_start(void){return true;}
 static void mp_load(void){}
 static void mp_stop(void){}
@@ -109,6 +112,18 @@ int main(void){
     gm_control('L',0);gm_control('+',0);gm_control(155,0);assert(playing);
     gm_control('X',1);gm_control(0,0);
     gm_control(27,0);assert(!session);
+    gm_control(1,0);gm_control('G',0);assert(rack);
+    for(int i=1;i<TARGETS;i++)assert(module[i]);
+    gm_control('Z',0);assert(target[0]==EMT&&target[9]==RD&&target[2]==SC);
+    muted=0;count=0;
+    gm_note(192,4,0);gm_note(153,38,80);gm_note(137,38,0);gm_note(146,70,111);
+    assert(count==11&&!memcmp(wire,(U[]){192,2,153,40,80,137,40,0,146,70,111},11));
+    gm_control('W',0);gm_control('G',0);assert(target[9]==RD);
+    gm_control('Q',0);assert(building);gm_control(0,0);assert(playlist&&track==1);
+    gm_control(155,0);assert(playing);gm_control(0,0);assert(track==2&&playing);
+    gm_control('X',1);gm_control(0,0);assert(!playing);
+    gm_control('A',0);gm_control('G',0);assert(!rack&&muted==2&&dest[0]==2);
+    puts("PASS: VGAMULTI split, note off, shuffle, profile isolation and stop");
     puts("PASS: Atari folder entry, page boundary, parent, empty and Return playback");
     puts("PASS: direct DIN test, cancellation, echo, input and error counters");
     puts("PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery");

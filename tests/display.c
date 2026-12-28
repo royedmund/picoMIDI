@@ -5,7 +5,7 @@
 #include "../player/din.h"
 #define ATARI_FW_MAJOR 0
 #define ATARI_FW_MINOR 9
-#define ATARI_FW_PATCH 1
+#define ATARI_FW_PATCH 2
 
 static bool active;
 static char lines[30][81];
@@ -25,7 +25,7 @@ static bool vga_start(int mode){din_release();assert(mode==31);if(active)return 
 #include "../player/display.inc"
 int main(){
  din_boot();
- assert(active && !strcmp(lines[6],"v0.9.1") && strstr(lines[9],"28 DEC 2026"));
+ assert(active && !strcmp(lines[6],"v0.9.2") && strstr(lines[9],"28 DEC 2026"));
  gm_line(8,7,"GM");assert(din_owner==DIN_GM);din_release();din_boot();
  assert(!din_storage(false,false,false));assert(strstr(lines[20],"Mount failed"));
  assert(din_storage(true,true,false));assert(strstr(lines[20],"recovery"));
@@ -41,7 +41,7 @@ int main(){
  assert(din_storage(false,false,true));
  din_boot_frame(0x6d,0x71);
  assert(active && strstr(lines[20],"absent") && strstr(lines[24],"VGA READY"));
- assert(!strcmp(lines[6],"v0.9.1"));
+ assert(!strcmp(lines[6],"v0.9.2"));
  assert(din_owner==DIN_BOOT); // standalone, no Atari attached
  assert(vga_start(31) && din_owner==DIN_FREE);
  din_boot_frame(0x31,0x52);assert(grid[18][61]==0);

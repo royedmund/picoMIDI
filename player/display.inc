@@ -70,7 +70,7 @@ void gm_line(unsigned row,unsigned colour,const char *s){
         if(din_owner==DIN_BOOT)blank_frame();
         else if(!vga_start(31))return;
         din_owner=DIN_GM;
-        banner_coloured(0,"picoMIDI  /  VGAGM","DIN 01",7,4);
+        banner_coloured(0,"picoMIDI  /  PLAYER","DIN 01",7,4);
         line(7,2,"      IN    OUT   PART      GM    INSTRUMENT         VELOCITY            LIVE",false);
     }
     line(row,colour,s,false);
