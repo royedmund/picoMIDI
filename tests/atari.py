@@ -68,3 +68,77 @@ for text in (b'USB READY',b'USB HOST',b'CHECK USB',b'USB MIDI',b'FOR USB',b'USB 
     assert text not in image and bytes(x-32 for x in text) not in image, text
 assert bytes.fromhex('c944d01fad0160c949d018ad0260c94ed011ad0360c921') in image
 print('PASS: DIN client status checks and display labels')
+
+# Exercise CH, keyboard vector and SIO using the native VGAGM browser rows.
+cpu,m=load('VGAGM')
+m[764]=255
+m[0xe424:0xe426]=[255,191]
+m[0xc000]=0x60
+def until(pc):
+    for _ in range(40000):
+        if cpu.pc==pc:return
+        cpu.step()
+    raise AssertionError(hex(cpu.pc))
+def screen(row):
+    return m[0x8000+40*row:0x8000+40*(row+1)]
+def native(text):
+    return [ord(c)-32 for c in text.ljust(40)]
+def entry(item,selected):
+    cells=native(('>' if selected else ' ')+'       FILE%03d.MID'%item)
+    return [x|128 for x in cells] if selected else cells
+def reply(item,key=0,channels=False):
+    if key:
+        m[764]=key
+        until(0xc000)
+        cpu.a=key
+        m[764]=255
+    until(0xe459)
+    row=m[779]-192
+    assert 0<=row<24
+    assert m[778]==key or (m[778]==63 and not key)
+    ptr=m[772]+256*m[773]
+    cells=[0]*40
+    if channels:cells=native(' CH  INSTRUMENT')
+    elif row==2:cells=native(' DIR 00    MID 64    ITEM %03d/064'%item)
+    elif 3<=row<=16 and item:
+        n=(item-1)//14*14+row-2
+        if n<=64:cells=entry(n,n==item)
+    m[ptr:ptr+40]=cells
+    cpu.p&=127
+    cpu.step()
+    return row
+
+# Stop at keyboard poll, after the response is painted.
+def painted():
+    for _ in range(40000):
+        if m[cpu.pc:cpu.pc+3]==[0xad,0xfc,2]:return
+        cpu.step()
+    raise AssertionError('poll')
+for i in range(24):assert reply(1)==i
+for i in range(2,15):
+    assert reply(i,43)==2
+    painted()
+    assert screen(i+1)==entry(i-1,False)
+    assert screen(i+2)==entry(i,True)
+for item,key in [(15,43),(14,45),(28,62),(14,60),(1,60),(64,45),(1,43),(1,155)]:
+    assert reply(item,key)==2
+    painted()
+    if item==1 and key==60:
+        assert screen(3)==entry(1,True)
+        continue
+    assert reply(item)==3+(item-1)%14
+    painted()
+    assert screen(3+(item-1)%14)==entry(item,True)
+    for _ in range(24):reply(item)
+    painted()
+    assert sum(screen(i)[0]==158 for i in range(3,17))==1
+assert reply(0,126)==2
+painted()
+assert not any(sum(screen(i)) for i in range(3,17))
+assert reply(0,127,True)==0
+for _ in range(23):reply(0,channels=True)
+painted()
+assert reply(0,43,True)==2
+painted()
+assert screen(3)==native(' CH  INSTRUMENT')
+print('PASS: one-read movement, page focus, wrap, folder refresh and meter isolation')
