@@ -104,6 +104,7 @@ else:
     edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x04\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
+    edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'
     edit(script,hook,hook+'''
     cmake -S PICO/firmware -B "$b" -DATARI_UPDATE_TBYB=OFF

@@ -62,3 +62,8 @@ digest=hashlib.sha256(classic).hexdigest()
 assert digest=='5236792235b275b813d274f70727599865c63fc503e6d2b2e0453908df564c04'
 assert json.loads((release/'MANIFEST.json').read_text())['D2']['MUSIC>VGAMULTI.COM']==digest
 print('PASS: original VGAMULTI client and D2 manifest')
+# Inspect both ATASCII and ANTIC screen strings, including D2-only clients.
+for text in (b'USB READY',b'USB HOST',b'CHECK USB',b'USB MIDI',b'FOR USB',b'USB /',b'USB ERROR',b'USB  00'):
+    assert text not in image and bytes(x-32 for x in text) not in image, text
+assert bytes.fromhex('c944d01fad0160c949d018ad0260c94ed011ad0360c921') in image
+print('PASS: DIN client status checks and display labels')

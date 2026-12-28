@@ -1,9 +1,9 @@
-// Midimuso picoMIDI, factory jumpers. Only OUT 1 is driven.
+// Midimuso picoMIDI, project jumpers. Only OUT 1 is driven.
 #include "pico/stdlib.h"
 #include "hardware/uart.h"
 
-#define MIDI_UART uart0
-#define OUT1_TX 0
+#define MIDI_UART uart1
+#define OUT1_TX 4
 #define MIDDLE_C 60
 
 // Send one complete MIDI channel message, including its status byte.

@@ -54,8 +54,8 @@ Copy [PICOUPD.COM 0.4](firmware/0.8.5/PICOUPD.COM) to `D2:>TOOLS>PICOUPD.COM` wi
 
 **Move all three MIDI jumpers with power disconnected.** The factory positions
 overlap SIO. See page 3 of the board manual. These settings apply to the DIN
-firmware only. The [standalone factory-jumper test](docs/OUT1-test.md) and its
-old UF2 cannot run this system.
+firmware only. The [standalone test](docs/OUT1-test.md) now uses GP4. The
+old factory-jumper UF2 conflicts with SIO.
 
 | Function | GPIO | Details |
 |---|---|---|

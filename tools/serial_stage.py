@@ -24,6 +24,8 @@ def convert(fw):
             while(midi_running()){
 """+s[b:]
     s=s[:s.index('        /* No blind replay')]+s[s.index('        if (midi_running()) { fw_core1_checkpoint()',s.index('        /* No blind replay')):]
+    # Update command $55 and its companion 6502 validator together.
+    s=s.replace("status[0]='U'; status[1]='S'; status[2]='B';","status[0]='D'; status[1]='I'; status[2]='N';")
     main.write_text(s)
     sd=fw/'sd_player.c'
     s=sd.read_text().replace('&&hcd_port_speed()==HCD_SPEED_FULL','').replace('||hcd_port_speed()!=HCD_SPEED_FULL','')
@@ -46,7 +48,9 @@ def labels(data):
         for delta in (0,32):
             def encoded(t):return bytes(ord(c)-delta for c in t)
             data=data.replace(encoded(old),encoded(new))
-    return data
+    # Only this exact status comparison sequence is subject to relocation.
+    return data.replace(bytes.fromhex('c955d01fad0160c953d018ad0260c942d011ad0360c921'),
+                        bytes.fromhex('c944d01fad0160c949d018ad0260c94ed011ad0360c921'))
 
 def clients(out):
     from pathlib import Path
@@ -55,3 +59,15 @@ def clients(out):
             before=f.read_bytes()
             after=labels(before)
             if before!=after:f.write_bytes(after)
+
+def guides(out):
+    for p in out.rglob('*'):
+        if p.suffix not in ('.md','.json','.txt'):continue
+        s=p.read_text()
+        s=s.replace('Connect Pico USB host to the USB MIDI interface. Use its DIN OUT to the','Connect picoMIDI DIN OUT 1 to the')
+        s=s.replace('USB calls cover the existing MIDI host. Arbitrary USB devices, raw SysEx writes and new UART protocols are outside this interface.', 'DIN calls use UART1 on GP4 and GP5 at 31,250 baud.')
+        s=s.replace('USB MIDI\n   enumeration','DIN startup').replace('USB is disconnected/error','the DIN worker reports an error')
+        s=s.replace('USB reconnect','MIDI session restart').replace('With USB attached','With the module attached')
+        s=s.replace('55534221','44494e21').replace('USB/MIDI','DIN MIDI').replace('USB-MIDI','DIN MIDI')
+        s=s.replace('USB','DIN').replace('usb','din')
+        p.write_text(s)

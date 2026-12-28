@@ -11,3 +11,5 @@ cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/display.c -o "$tmp/
 echo 'PASS: VGA ownership and native display handover'
 cc -I"$tmp" -std=c11 -Wall -Werror -Wno-unused-function -fsanitize=undefined tests/gm.c -o "$tmp/gm"
 (cd "$tmp" && ./gm)
+cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/serial.c -o "$tmp/serial"
+"$tmp/serial"
