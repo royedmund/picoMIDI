@@ -1,4 +1,11 @@
 # picoMIDI • Atari XE / XEGS
+**0.9.0 experimental • VGAGM** · [GAIA setup and controls](docs/VGAGM.md) · [0.8.5 milestone](https://github.com/royedmund/picoMIDI/tree/milestone/0.8.5)
+
+[First test kit](firmware/0.9.0/GAIA090.zip) · [BOOTSEL UF2](firmware/0.9.0/atari_sio_updater.uf2) · [Atari client](firmware/0.9.0/VGAGM.COM) · [Clean image](firmware/0.9.0/PICOHD.zip) · [A/B package](firmware/0.9.0/ATARISIO.UPD)
+
+VGAGM adds independent VGA monitoring, identity polling, SD configuration, user channel assignments and GM fallback. Use the matching firmware and D2:>MUSIC>VGAGM.COM. The fresh image replaces all drives. See the setup guide before copying anything.
+
+## Previous release and original PICOMIDI controls
 **0.8.5 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The Atari is the primary display for BW-DOS, keyboard input and Atari graphics. VGA is an independent secondary display. The Pico reads Standard MIDI Files
