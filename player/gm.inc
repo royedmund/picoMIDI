@@ -222,33 +222,78 @@ static void move_list(int step){
     else strcpy(song,page_names[track-page_start]);
     report(track<=folders?"RETURN OPEN FOLDER":"RETURN PLAY / X STOP");
 }
-static void atari_list(unsigned row,char *s,const char *state,const char *name){
-    s[0]=0;
-    switch(row){
-    case 0:snprintf(s,41," VGAGM   %-20.20s    %s",name,state);break;
-    case 1:snprintf(s,41,"%s%.32s",child?"/MIDI/":"",location);break;
-    case 2:snprintf(s,41," %03u/%03u    %02u DIR   %02u MID   %s",track%1000,tracks%1000,folders%100,(tracks-folders)%100,limited?"LIMIT":"");break;
-    case 17:strcpy(s,"----------------------------------------");break;
-    case 18:snprintf(s,41,"%.40s",message);break;
-    case 19:strcpy(s," -/+ MOVE   </> PAGE   RETURN OPEN/PLAY");break;
-    case 20:strcpy(s," BACKSPACE UP   L ROOT   X STOP   ESC");break;
-    case 21:strcpy(s," S SCAN   G GAIA   D GM   T NOTE TEST");break;
-    case 22:strcpy(s," J/K CHANNEL   M MUTE   O MAP   W SAVE");break;
-    case 23:snprintf(s,41," TX %u   RX %u   ERR %u",tx_count%1000000,rx_count%1000000,errors%100000);break;
-    default:{
+static bool meters;
+static unsigned levels[16];
+static const char *instrument(unsigned i){
+    static const char *const names[]={
+      "Grand piano","Bright piano","Electric grand","Honky-tonk","E. piano 1","E. piano 2","Harpsichord","Clavinet",
+      "Celesta","Glockenspiel","Music box","Vibraphone","Marimba","Xylophone","Tubular bells","Dulcimer",
+      "Drawbar organ","Perc. organ","Rock organ","Church organ","Reed organ","Accordion","Harmonica","Tango accordion",
+      "Nylon guitar","Steel guitar","Jazz guitar","Clean guitar","Muted guitar","Overdrive guitar","Distorted guitar","Guitar harmonics",
+      "Acoustic bass","Finger bass","Pick bass","Fretless bass","Slap bass 1","Slap bass 2","Synth bass 1","Synth bass 2",
+      "Violin","Viola","Cello","Contrabass","Tremolo strings","Pizzicato","Harp","Timpani",
+      "Strings 1","Strings 2","Synth strings 1","Synth strings 2","Choir aahs","Voice oohs","Synth voice","Orchestra hit",
+      "Trumpet","Trombone","Tuba","Muted trumpet","French horn","Brass section","Synth brass 1","Synth brass 2",
+      "Soprano sax","Alto sax","Tenor sax","Baritone sax","Oboe","English horn","Bassoon","Clarinet",
+      "Piccolo","Flute","Recorder","Pan flute","Blown bottle","Shakuhachi","Whistle","Ocarina",
+      "Square lead","Saw lead","Calliope","Chiff lead","Charang","Voice lead","Fifths lead","Bass + lead",
+      "New age pad","Warm pad","Polysynth pad","Choir pad","Bowed pad","Metallic pad","Halo pad","Sweep pad",
+      "Rain","Soundtrack","Crystal","Atmosphere","Brightness","Goblins","Echoes","Sci-fi",
+      "Sitar","Banjo","Shamisen","Koto","Kalimba","Bagpipe","Fiddle","Shanai",
+      "Tinkle bell","Agogo","Steel drums","Woodblock","Taiko","Melodic tom","Synth drum","Reverse cymbal",
+      "Fret noise","Breath noise","Seashore","Bird tweet","Telephone","Helicopter","Applause","Gunshot"
+    };
+    _Static_assert(sizeof names/sizeof *names==128,"GM programs");
+    if(gaia&&dest[i]==synth&&synth)return "GAIA synth";
+    if(dest[i]==10)return "Drum kit";
+    return names[patch[i]&127];
+}
+// The existing client already passes bytes >=128 directly to screen RAM.
+static void invert(U *out){
+    for(int i=0;i<40;i++)out[i]=128+(out[i]<96?out[i]-32:out[i]);
+}
+static void atari_view(unsigned row,U *out,const char *state){
+    char s[41]={0};
+    bool highlight=row==0;
+    if(!row)snprintf(s,41," %-10s    %-4s      TAB  %-9s",meters?"CHANNELS":"MIDI FILES",state,meters?"FILES":"CHANNELS");
+    else if(row==1){
+        if(meters)snprintf(s,41," %.32s",song[0]?song:"No song selected");
+        else snprintf(s,41," %s%.32s",child?"/MIDI/":"",location);
+    }else if(row==2){
+        if(meters)strcpy(s," CH  INSTRUMENT      NOTE VELOCITY");
+        else snprintf(s,41," %02u folders   %02u files    %03u/%03u%s",folders%100,(tracks-folders)%100,track%1000,tracks%1000,limited?" MAX":"");
+    }else if(row==23)strcpy(s," TAB Switch view    X Stop    ESC Exit");
+    else if(row==22)strcpy(s,meters?" J/K Select   M Mute   O Map   W Save":" -/+ Move    </> Page    BACKSPACE Up");
+    else if(row==21)strcpy(s,playing?" Playing    X stops before editing":meters?" I Original channel    T Test notes":" RETURN Open folder or play    L Root");
+    else if(row==20)snprintf(s,41,"%.40s",message);
+    else if(meters&&row<19){
+        unsigned i=row-3;
+        snprintf(s,41," %02u  %-14.14s  ",i+1,instrument(i));
+        if(muted&(1u<<i))strcat(s,"MUTED");
+        else {
+            unsigned len=(levels[i]+6)/7;
+            memset(s+21,'=',len);
+        }
+        highlight=i==cursor;
+    }else if(!meters&&row<3+PAGE_ROWS){
         unsigned i=row-3,n=page_start+i;
         if(!tracks&&!i)strcpy(s,list_error?" Cannot read /MIDI. L to retry.":" No MIDI files here. L for /MIDI.");
-        else if(n<=tracks)snprintf(s,41,"%c %s %.32s",track==n?'>':' ',n<=folders?"[DIR]":"     ",page_names[i]);
-        break;
-    }}
+        else if(n<=tracks){
+            highlight=track==n;
+            snprintf(s,41,"%c %s %.32s",highlight?'>':' ',n<=folders?"[DIR]":"     ",page_names[i]);
+        }
+    }else if(!meters&&row==18)snprintf(s,41," %s  %.32s",track&&track<=folders?"DIR":"MID",song);
+    memset(out,32,40);memcpy(out,s,strlen(s));
+    if(highlight)invert(out);
 }
 static void gm_start(void){
     awaiting=false;
     if(!mp_start()){report("LOAD FAILED / CHECK MIDI FILE");return;}
-    for(int i=0;i<16;i++){peak[i]=0;patch[i]=0;}
+    for(int i=0;i<16;i++){peak[i]=levels[i]=0;patch[i]=0;}
     bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
 }
 void gm_control(int c,int busy){
+    if(c==127||c=='V'){meters=!meters;return;}
     if(busy){
         if(c=='X'||c==27){mp_stop();report("STOPPING");}
         return;
@@ -268,7 +313,7 @@ void gm_control(int c,int busy){
     if(c=='?')cancel_test();
     if(awaiting){if(mp_state()!=MP_LOADING)gm_start();return;}
     if(!session||c=='?'){
-        stop();session=true;return_to=1;open_list(0,1);gm_scan();return;
+        stop();meters=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
     }
     if(c=='T'){
         searching=false;test_step=1;tone(true);test_due=now_ms()+500;
@@ -335,24 +380,25 @@ void gm_control(int c,int busy){
     }
 }
 void gm_row(unsigned row,U *out){
-    char linebuf[81]={0},small[41]={0};
+    char linebuf[81]={0};
     const char *name=device?device->name:"GENERAL MIDI";
-    const char *state=searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
+    const char *state=test_step?"TEST":searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
     unsigned col=7;
     if(row==0||row==8||row==16){
         char stats[81];
-        snprintf(stats,sizeof stats,"  T TEST  TX %u  RX %u  9x %u  ERR %u  %s",
+        snprintf(stats,sizeof stats,"  DIN     TX %u  RX %u  9x %u  ERR %u  %s",
                  tx_count,rx_count,notes,errors,echo?"ECHO":"");
         gm_line(6,3,stats);
     }
     if(row<16){
         unsigned d=dest[row],v=peak[row],p=patch[row];
+        levels[row]=v;
         if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
         bool off=muted&(1u<<row);
         const char *part=off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
         col=row==cursor?3:off?4:d==10?6:7;
-        snprintf(linebuf,81,"  %c   %02u      %02u      %-7s      %03u        %-16.*s      %s",
-            row==cursor?'>':' ',row+1,d,part,p+1,(int)((v+7)/8),"################",off?"OFF":"ON");
+        snprintf(linebuf,81,"  %c   %02u    %02u    %-7s   %03u   %-17.17s  %-16.*s    %s",
+            row==cursor?'>':' ',row+1,d,part,p+1,instrument(row),(int)((v+7)/8),"################",off?"OFF":"ON");
         gm_line(row+8,col,linebuf);
     }else{
         unsigned y=0;
@@ -361,21 +407,20 @@ void gm_row(unsigned row,U *out){
             break;
         case 17:y=3;snprintf(linebuf,81,"  %.50s   RX/TX %02u  REV %02X%02X%02X%02X",device?device->voices:"GM",synth,revision[0],revision[1],revision[2],revision[3]);
             break;
-        case 18:y=5;snprintf(linebuf,81,"  /MIDI   %02u / %02u    %-32.32s    %s",track,tracks,song,state);
+        case 18:y=5;snprintf(linebuf,81,"  SELECTED   %03u / %03u    %-32.32s    %s",track,tracks,song,state);
             break;
         case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE   U ID   H SYNTH   R READ",message);
             break;
-        case 20:y=26;strcpy(linebuf,"  -/+ MOVE   RETURN OPEN/PLAY   X STOP   S SCAN   G GAIA   D GM   ESC EXIT");
+        case 20:y=26;strcpy(linebuf,"  DEVICE      S Scan     G GAIA     D General MIDI     T Test notes");
             break;
-        case 21:y=27;strcpy(linebuf,"  J/K SOURCE   O OUTPUT   I RESET CH   M MUTE   Y SEND PROFILE SYSEX");
+        case 21:y=27;strcpy(linebuf,"  CHANNEL     J/K Select     O Route     I Original     M Mute     W Save");
             break;
-        case 22:y=28;snprintf(linebuf,81,"  %.75s",device?device->sysex:"");
+        case 22:y=28;snprintf(linebuf,81,"  Y SysEx     %.62s",device?device->sysex:"");
             break;
         case 23:y=4;snprintf(linebuf,81,"  %.75s",device?device->controls:"");
             break;
         }
         gm_line(y,row==19?3:row==16||row==18?6:7,linebuf);
     }
-    if(row<24)atari_list(row,small,state,name);
-    memset(out,32,40);memcpy(out,small,strlen(small));
+    if(row<24)atari_view(row,out,state);
 }

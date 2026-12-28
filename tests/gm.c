@@ -80,6 +80,11 @@ int main(void){
     assert(generic&&device&&strstr(message,"FALLBACK"));
     gm_control('B',0);gm_control('P',0);assert(gm_stream&&playing);
     U tmp[40];for(int i=0;i<24;i++)gm_row(i,tmp);
+    gm_control(127,1);assert(meters&&gm_stream);
+    gm_note(145,60,127);gm_row(1,tmp);gm_row(4,tmp);
+    assert(tmp[21]=='='&&tmp[39]=='=');
+    gm_control('V',1);assert(!meters&&gm_stream);
+    puts("PASS: Atari inverse selection and live Tab switch at peak velocity");
     gm_control('O',1);assert(dest[0]==1);
     gm_control('X',1);gm_control(0,0);assert(!gm_stream);
     assert(write_file("0:/PROFILES/41/41020000.A","bad",3,false));
@@ -93,9 +98,9 @@ int main(void){
     q[end++]=0x90;q[end++]=0x800;gm_poll();clock_ms+=1010;gm_control(0,0);
     assert(echo&&strstr(message,"ECHO")&&notes==1&&rx_count==8&&errors==1);
     gm_control('L',0);gm_row(3,tmp);
-    assert(!memcmp(tmp,"> [DIR] BAND",12));
+    assert(tmp[0]==158&&tmp[3]==164&&tmp[39]==128);
     largest=19;gm_control(155,0);gm_row(3,tmp);
-    assert(child&&tracks==19&&!memcmp(tmp,">       CHILD.MID",17));
+    assert(child&&tracks==19&&tmp[8]==163);
     gm_control('>',0);assert(track==15&&page_start==15);
     gm_control('-',0);assert(track==14&&page_start==1);
     gm_control(126,0);assert(!child&&track==1);

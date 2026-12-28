@@ -71,7 +71,7 @@ void gm_line(unsigned row,unsigned colour,const char *s){
         else if(!vga_start(31))return;
         din_owner=DIN_GM;
         banner_coloured(0,"picoMIDI  /  VGAGM","DIN 01",7,4);
-        line(7,2,"      SRC     OUT     PART         PATCH      VELOCITY              ROUTE",false);
+        line(7,2,"      IN    OUT   PART      GM    INSTRUMENT         VELOCITY            LIVE",false);
     }
     line(row,colour,s,false);
 }
