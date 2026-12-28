@@ -1,4 +1,6 @@
 # VGAGM 0.9.5 • Atari browser and visualiser
+Firmware 0.9.6 adds the [RD-6 drum editor and clock](RD6.md). Press 0 in single-profile mode while stopped.
+
 [VGAMULTI routing guide](VGAMULTI.md) · [Atari screen preview](Atari-views.png)
 
 

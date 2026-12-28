@@ -1,20 +1,22 @@
-# picoMIDI 0.9.5 · Atari XE and XEGS
+# picoMIDI 0.9.6 · Atari XE and XEGS
 
-[Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Build results](https://github.com/royedmund/picoMIDI/actions/runs/52251912723)
+[Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
+
+**VGAGM** • Press **0** in single-profile mode while stopped to open the [RD-6 editor](docs/RD6.md). Existing 0.9.5 users can keep their hard disk. Install the 0.9.6 firmware and optionally copy the [fast browser](firmware/0.9.6/VGAGM.COM) to `D2:>MUSIC>VGAGM.COM`.
 
 ## Install the matched release
 
 | File | Use |
 |---|---|
-| [PICOHD.zip](firmware/0.9.5/PICOHD.zip) | Extract PICOHD.IMG to a spare FAT32 card. Replacing a working image overwrites all four drives |
-| [atari_sio_updater.uf2](firmware/0.9.5/atari_sio_updater.uf2) | Pico 2 W BOOTSEL install |
-| [PICOUPD-0.9.5.zip](firmware/0.9.5/PICOUPD-0.9.5.zip) | Alternative for a provisioned A/B system. Follow the [preflight instructions](firmware/0.9.5/PICOUPD.md) |
-| [SDK.zip](firmware/0.9.5/SDK.zip) | ca65 macros, BASIC library, source, examples and ATASCII listings |
-| [Manifest](firmware/0.9.5/MANIFEST.json) · [Checksums](firmware/0.9.5/SHA256SUMS.txt) | Verify the image and downloaded files |
+| [PICOHD.zip](firmware/0.9.6/PICOHD.zip) | Extract PICOHD.IMG to a spare FAT32 card. Replacing a working image overwrites all four drives |
+| [atari_sio_updater.uf2](firmware/0.9.6/atari_sio_updater.uf2) | Pico 2 W BOOTSEL install |
+| [PICOUPD-0.9.6.zip](firmware/0.9.6/PICOUPD-0.9.6.zip) | Alternative for a provisioned A/B system. Follow the [preflight instructions](firmware/0.9.6/PICOUPD.md) |
+| [SDK.zip](firmware/0.9.6/SDK.zip) | ca65 macros, BASIC library, source, examples and ATASCII listings |
+| [Manifest](firmware/0.9.6/MANIFEST.json) · [Checksums](firmware/0.9.6/SHA256SUMS.txt) | Verify the image and downloaded files |
 
-Back up the whole card first. Keep the physical MIDI, TUTOR and PROFILES directories and private WIFI.CFG. Updating firmware does not replace Atari programs. Use the 0.9.5 firmware with the new VGAGM, VT200 and MANDEL clients. The [previous 0.9.4 release](firmware/0.9.4) remains available for rollback.
+Back up the whole card first. Keep the physical MIDI, TUTOR and PROFILES directories and private WIFI.CFG. Updating firmware does not replace Atari programs. Use the 0.9.6 firmware with the new VGAGM, VT200 and MANDEL clients. The [previous 0.9.5 release](firmware/0.9.5) remains available for rollback.
 
 ## Before connecting the Atari
 
@@ -29,7 +31,7 @@ With all power removed, set **IN RX 05, OUT 1 TX 04, OUT 2 TX 08**. Leave the J1
 | VGA | GP10 red, GP11 green, GP12 blue, GP14 VS, GP15 HS |
 | SPI0 SD | GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI |
 
-The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.5. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
+The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.6. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
 
 ## Use the system
 
