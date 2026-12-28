@@ -473,8 +473,10 @@ void gm_row(unsigned row,U *out){
         bool off=muted&(1u<<row);
         const char *part=rack?module_name[target[row]]:off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
         col=row==cursor?3:off?4:d==10?6:7;
+        // VGA line() subtracts 32, so 0xA0 renders as an inverse space (solid block).
+        static const char bar[] = "\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0\xA0";
         snprintf(linebuf,81,"  %c   %02u    %02u    %-7s   %03u   %-17.17s  %-16.*s    %s",
-            row==cursor?'>':' ',row+1,d,part,p+1,instrument(row),(int)((v+7)/8),"################",off?"OFF":"ON");
+            row==cursor?'>':' ',row+1,d,part,p+1,instrument(row),(int)((v+7)/8),bar,off?"OFF":"ON");
         gm_line(row+8,col,linebuf);
     }else{
         unsigned y=0;
