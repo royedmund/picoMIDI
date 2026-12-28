@@ -41,7 +41,7 @@ void din_init(void){
         pio_sm_set_enabled(pio0,sm,true);
     }
 }
-/* Called on the playback core. Profile changes are gated until USB_DONE. */
+/* Called on the playback core. Profile changes are gated until DIN_DONE. */
 bool din_event(U s,U a,U b){
     if(gm_stream){gm_note(s,a,b);return true;}
     if(bypass) return din_send(s>>4,s,a,b,false);

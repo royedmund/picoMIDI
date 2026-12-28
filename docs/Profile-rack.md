@@ -1,8 +1,8 @@
-# VGAMULTI on picoMIDI 0.9.2
+# Profile rack inside VGAGM
 
-For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.2/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
+For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.4/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
 
-For direct launch, replace the legacy D2:>MUSIC>VGAMULTI.COM with [VGAMULTI.COM](../firmware/0.9.2/VGAMULTI.COM) using the image manager on a backup copy. The old client still calls the legacy interface. The optional [fresh disk](../firmware/0.9.2/PICOHD.zip) includes both launchers and replaces every drive. Keep your physical SD /MIDI and /PROFILES folders.
+Launch VGAGM and press A for this interface. Launching VGAMULTI directly opens the classic browser.
 
 ## Two displays
 
