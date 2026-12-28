@@ -1,0 +1,76 @@
+#include <assert.h>
+#include <stdbool.h>
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+#include <sys/stat.h>
+#include <errno.h>
+typedef FILE *FIL;
+typedef unsigned UINT;
+typedef int FILINFO,FRESULT;
+enum {FR_OK,FR_EXIST,FR_NO_FILE,FA_READ=4,FA_WRITE=8,FA_CREATE_NEW=16,FA_CREATE_ALWAYS=32,MP_LOADING,MP_ERROR};
+static int f_open(FIL *f,const char *p,int mode){
+    *f=fopen(p+3,mode==FA_READ?"rb":mode&FA_CREATE_NEW?"wbx":"wb");return !*f;
+}
+static int f_close(FIL *f){return fclose(*f);}
+static int f_mkdir(const char *p){return !mkdir(p+3,0700)?0:errno==EEXIST?FR_EXIST:3;}
+static int f_stat(const char *p,FILINFO *i){struct stat st;return stat(p+3,&st)?FR_NO_FILE:0;}
+static unsigned f_size(FIL *f){fseek(*f,0,SEEK_END);unsigned n=ftell(*f);rewind(*f);return n;}
+#define f_write(f,d,n,p) ((*(p)=fwrite(d,1,n,*(f))),0)
+#define f_read(f,d,n,p) ((*(p)=fread(d,1,n,*(f))),0)
+static int read_cfg(const char *p,char *s,unsigned n){
+    FIL f;if(f_open(&f,p,FA_READ))return 0;
+    unsigned k=fread(s,1,n,f);f_close(&f);return k>0&&k<n;
+}
+static uint8_t wire[256];static unsigned count,clock_ms;
+static void din_byte(uint8_t b){assert(count<sizeof wire);wire[count++]=b;}
+static uint32_t now_ms(void){return clock_ms;}
+#include "../player/engine.c"
+#define uart_is_readable(x) 0
+#define uart_getc(x) 0
+static bool bypass;
+static int mp_state(void){return 0;}
+static void mp_directory_refresh(void){}
+static void mp_directory_reply(unsigned n,U *r){memset(r,0,40);r[5]=1;strcpy((char*)r+8,"TEST.MID");}
+static bool mp_select_entry(unsigned n){return n==1;}
+static bool mp_start(void){return true;}
+static void mp_load(void){}
+static void mp_stop(void){}
+void gm_line(unsigned r,unsigned c,const char *s){assert(r<30&&strlen(s)<=80);}
+#include "../player/gm.inc"
+int main(void){
+    gm_control('?',0);gm_poll();
+    assert(count==6&&!memcmp(wire,(U[]){240,126,127,6,1,247},6));
+    U answer1[]={240,126,19,6,2,65,65,2,248,0,0,0,3,0,0,247};
+    for(unsigned i=0;i<sizeof answer1;i++)gm_input(answer1[i]);
+    gm_control(0,0);
+    assert(gaia&&unit==19&&automatic&&device&&device->count==1&&last==0);
+    assert(!strcmp(root,"0:/PROFILES/41/41020000")&&revision[1]==3);
+    for(int i=0;i<16;i++)assert(dest[i]==i+1);
+    gm_control('R',0);
+    assert(count==23&&wire[8]==19&&wire[20]==110&&wire[21]==17);
+    U system[123]={240,65,19,0,0,65,18,1};
+    system[28]=15;system[122]=247;
+    for(unsigned i=0;i<sizeof system;i++)gm_input(system[i]);
+    assert(!received);
+    system[121]=112;
+    for(unsigned i=0;i<sizeof system;i++)gm_input(system[i]);
+    gm_control(0,0);assert(synth==16&&!searching);
+    gm_control('H',0);
+    gm_control('O',0);gm_control('K',0);gm_control('M',0);gm_control('H',0);
+    gm_control('W',0);assert(last==1);
+    gm_control('D',0);assert(!gaia&&muted==0);
+    gm_control('G',0);assert(gaia&&unit==19&&synth==2&&muted==2&&dest[0]==2);
+    count=0;gm_note(144,50,90);gm_note(145,50,90);gm_note(153,36,70);gm_note(202,22,0);
+    assert(count==8&&wire[0]==145&&wire[3]==153&&wire[6]==202);
+    gm_control('Y',0);assert(count==14&&wire[12]==3);
+    gm_control('S',0);clock_ms=1001;gm_control(0,0);
+    assert(generic&&device&&strstr(message,"FALLBACK"));
+    gm_control('B',0);gm_control('P',0);assert(gm_stream&&playing);
+    U tmp[40];for(int i=0;i<24;i++)gm_row(i,tmp);
+    gm_control('O',1);assert(dest[0]==1);
+    gm_control('X',1);gm_control(0,0);assert(!gm_stream);
+    assert(write_file("0:/PROFILES/41/41020000.A","bad",3,false));
+    gm_control('G',0);assert(muted==2&&dest[0]==2);
+    puts("PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery");
+}

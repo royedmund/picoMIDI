@@ -112,12 +112,22 @@ static void choose(const U *keybytes,int len,const U *reply){
     else if(!gaia && reply && !strcmp(device->name,"GENERAL MIDI"))report("UNKNOWN / GM FALLBACK OR G GAIA");
     else report(loaded?"PROFILE RECALLED / B BROWSE":"PROFILE SAVED / B BROWSE");
 }
-static U answer[17];
+// SH-01 implementation pp. 4, 8-9. Request the entire 110-byte System block.
+// Accept only a complete DT1 reply with the selected device ID and checksum.
+static bool reading;
+static U answer[124];
+static bool system_ok(unsigned n){
+    U prefix[]={240,65,unit,0,0,65,18,1,0,0,0};
+    if(n!=122||memcmp(answer,prefix,sizeof prefix)||answer[11+17]>15)return false;
+    unsigned sum=0;
+    for(unsigned i=7;i<n;i++)sum+=answer[i];
+    return !(sum&127);
+}
 static unsigned bytes;
 static bool received;
 static void gm_scan(void){
     while(uart_is_readable(uart1))(void)uart_getc(uart1);
-    bytes=0;received=false;searching=true;
+    bytes=0;received=reading=false;searching=true;
     send((U[]){240,126,127,6,1,247},6);expires=now_ms()+1000;
     report("IDENTITY REQUEST / WAITING FOR REPLY");
 }
@@ -126,14 +136,15 @@ static void gm_input(U b){
     if(b==240){bytes=1;answer[0]=b;return;}
     if(!bytes)return;
     if(b==247){
+        if(reading){received=system_ok(bytes);if(!received)bytes=0;return;}
         if((bytes==14||bytes==16)&&bytes==(answer[5]?14u:16u)&&answer[1]==126&&
            answer[2]<127&&answer[3]==6&&answer[4]==2)received=true;
         else bytes=0;
-    }else if(b>=128||bytes>=16)bytes=0;
+    }else if(b>=128||bytes>=sizeof answer)bytes=0;
     else answer[bytes++]=b;
 }
 static void gm_poll(void){
-    if(searching && (int32_t)(now_ms()-expires)>2000)searching=false;
+    if(searching && (int32_t)(now_ms()-expires)>2000){searching=false;report("SCAN EXPIRED / S RETRY");}
     if(searching)for(int i=0;i<32&&uart_is_readable(uart1);i++)gm_input(uart_getc(uart1));
 }
 static void gm_list(int step){
@@ -174,6 +185,14 @@ void gm_control(int c,int busy){
     if(c=='S'){gm_scan();return;}
     if(c=='G'){choose(gaia_key,5,NULL);return;}
     if(c=='D'){choose(gm_key,5,NULL);return;}
+    if(searching&&reading){
+        if(received){
+            synth=answer[11+17]+1;
+            report("GAIA CHANNEL READ / W SAVE");
+        }else if((int32_t)(now_ms()-expires)>=0)report("NO SYSTEM REPLY / H SET RX/TX");
+        else return;
+        searching=reading=false;return;
+    }
     if(searching){
         if(received)choose(answer+5,bytes-9,answer);
         else if((int32_t)(now_ms()-expires)>=0)choose(gm_key,5,NULL);
@@ -203,6 +222,12 @@ void gm_control(int c,int busy){
          int slot=load_path(path,model,model_len,unit);device=slot>=0?profile_at(slot):NULL;}
         report("MANUAL ID / W SAVE");break;
     case 'W':report(save_setup()?"SETTINGS SAVED AND VERIFIED":"SAVE FAILED / CHECK SD");break;
+    case 'R':
+        if(!gaia||unit<16||unit>31){report("SELECT GAIA / CHECK DEVICE ID");break;}
+        while(uart_is_readable(uart1))(void)uart_getc(uart1);
+        bytes=0;received=false;reading=searching=true;expires=now_ms()+1500;
+        send((U[]){240,65,unit,0,0,65,17,1,0,0,0,0,0,0,110,17,247},17);
+        report("READING GAIA SYSTEM");break;
     case 'Y':
         if(device&&device->count){
             const Packet *f=&device->actions[0].frames[0];send(f->b,f->n);report("PROFILE SYSEX SENT");
@@ -234,14 +259,14 @@ void gm_row(unsigned row,U *out){
             snprintf(small,41,"%02u/%02u %.32s",track,tracks,song);break;
         case 18:y=5;snprintf(linebuf,81,"  /MIDI   %02u / %02u    %-32.32s    %s",track,tracks,song,state);
             snprintf(small,41,"%.40s",message);break;
-        case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE    U ID    H SYNTH",message);
+        case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE   U ID   H SYNTH   R READ",message);
             strcpy(small,"S SCAN   G GAIA   D GM   Y SEND SYSEX");break;
         case 20:y=26;strcpy(linebuf,"  B NEXT   F PREV   P PLAY   X STOP   S SCAN   G GAIA   D GM   ESC EXIT");
             strcpy(small,"B NEXT  F PREV  P PLAY  X STOP");break;
         case 21:y=27;strcpy(linebuf,"  J/K SOURCE   O OUTPUT   I RESET CH   M MUTE   Y SEND PROFILE SYSEX");
             strcpy(small,"J/K CH   O OUTPUT  I RESET CH   M MUTE");break;
         case 22:y=28;snprintf(linebuf,81,"  %.75s",device?device->sysex:"");
-            strcpy(small,"U ID   H GAIA SYNTH   W SAVE   ESC EXIT");break;
+            strcpy(small,"U ID  H SYNTH  R READ  W SAVE  ESC EXIT");break;
         case 23:y=4;snprintf(linebuf,81,"  %.75s",device?device->controls:"");
             snprintf(small,41,"%.39s",device?device->sysex:"");break;
         }
