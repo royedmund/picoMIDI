@@ -123,6 +123,18 @@ int main(void){
     gm_control(155,0);assert(playing);gm_control(0,0);assert(track==2&&playing);
     gm_control('X',1);gm_control(0,0);assert(!playing);
     gm_control('A',0);gm_control('G',0);assert(!rack&&muted==2&&dest[0]==2);
+    count=0;gm_control('C',0);
+    assert(sc55&&unit==16&&!muted&&device&&!strcmp(device->name,"ROLAND SC-55"));
+    assert(!strcmp(root,"0:/PROFILES/SC55/SC55")&&!count);
+    for(int i=0;i<16;i++)assert(dest[i]==i+1);
+    gm_control('Y',0);
+    assert(count==13&&!memcmp(wire,(U[]){240,65,16,66,17,64,0,4,0,0,1,59,247},13));
+    gm_control('U',0);gm_control('M',0);gm_control('W',0);
+    gm_control('G',0);assert(gaia&&!sc55&&muted==2);
+    gm_control('C',0);assert(unit==17&&muted==1);
+    gm_control('A',0);gm_control('C',0);assert(rack&&sc55&&muted==1&&unit==17);
+    gm_control('U',0);gm_control('W',0);gm_control('A',0);gm_control('C',0);assert(!rack&&unit==17);
+    puts("PASS: SC-55 selection, routing, RQ1, recall and rack isolation");
     puts("PASS: VGAMULTI split, note off, shuffle, profile isolation and stop");
     puts("PASS: Atari folder entry, page boundary, parent, empty and Return playback");
     puts("PASS: direct DIN test, cancellation, echo, input and error counters");

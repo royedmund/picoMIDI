@@ -87,8 +87,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=2')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x02\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=3')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x03\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'

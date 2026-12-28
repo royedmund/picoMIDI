@@ -2,10 +2,11 @@
 // The MIDI core publishes activity without doing any SD or video work.
 #include "din.h"
 static const U gaia_key[]={0x41,0x41,2,0,0};
+static const U sc55_key[]={0x7d,0,0,0,1}; // local selector only, never sent
 static const U gm_key[]={0x7d,0,0,0,0}; // local fallback, stored under GM
 static U model[7],model_len,unit,revision[4],synth,dest[16],cursor;
 static unsigned muted,track,tracks;
-static bool generic,automatic,searching,awaiting,session,gaia;
+static bool generic,automatic,searching,awaiting,session,gaia,sc55;
 static _Atomic bool gm_stream;
 static _Atomic U peak[16],patch[16];
 static uint32_t expires;
@@ -84,9 +85,10 @@ static void gm_note(U s,U a,U b){
 }
 static void choose(const U *keybytes,int len,const U *reply){
     searching=false;automatic=reply!=NULL;generic=keybytes==gm_key;
+    sc55=keybytes==sc55_key;
     gaia=len==5&&!memcmp(keybytes,gaia_key,5);
     model_len=len;memcpy(model,keybytes,len);
-    unit=reply?reply[2]:gaia?16:0;
+    unit=reply?reply[2]:(gaia||sc55)?16:0;
     memset(revision,0,4);if(reply)memcpy(revision,reply+5+len,4);
     char dir[28]="0:/PROFILES/";identity[0]=0;
     for(int i=0;i<len;i++){
@@ -94,9 +96,12 @@ static void choose(const U *keybytes,int len,const U *reply){
         if(i<len-4){tmp[2]=0;strcat(dir,tmp);}
     }
     if(generic){strcpy(dir,"0:/PROFILES/GM");strcpy(identity,"GM");}
-    snprintf(root,sizeof root,"%s/%02X%02X%02X%02X",dir,model[len-4],model[len-3],model[len-2],model[len-1]);
+    if(sc55){
+        strcpy(dir,"0:/PROFILES/SC55");strcpy(identity,"SC-55 GS");
+        strcpy(root,"0:/PROFILES/SC55/SC55");
+    }else snprintf(root,sizeof root,"%s/%02X%02X%02X%02X",dir,model[len-4],model[len-3],model[len-2],model[len-1]);
     char path[56];snprintf(path,sizeof path,"%s.CFG",root);
-    const char *defaults=gaia?gaia_default:gm_default;
+    const char *defaults=sc55?SC55_DEFAULT:gaia?gaia_default:gm_default;
     bool writable=directory("0:/PROFILES")&&directory(dir);
     FILINFO fi;
     if(writable && f_stat(path,&fi)==FR_NO_FILE)writable=write_file(path,defaults,strlen(defaults),true);
@@ -111,7 +116,7 @@ static void choose(const U *keybytes,int len,const U *reply){
     }
     if(!device)report("CFG INVALID OR MISSING / GM ROUTING");
     else if(!writable||!(rack?rack_save():save_setup()))report("PROFILE SAVE FAILED / RAM ONLY");
-    else if(!reply && generic)report("GM FALLBACK / G GAIA OR S SCAN");
+    else if(!reply && generic)report("GM FALLBACK / C SC-55 / G GAIA / S SCAN");
     else if(!gaia && reply && !strcmp(device->name,"GENERAL MIDI"))report("UNKNOWN / GM FALLBACK OR G GAIA");
     else report(loaded?"PROFILE RECALLED":"PROFILE SAVED");
 }
@@ -366,6 +371,7 @@ void gm_control(int c,int busy){
         report("DIRECT TEST / CH 01 02 10");return;
     }
     if(c=='S'){gm_scan();return;}
+    if(c=='C'){choose(sc55_key,5,NULL);return;}
     if(c=='G'){choose(gaia_key,5,NULL);return;}
     if(c=='D'){choose(gm_key,5,NULL);return;}
     if(searching&&reading){
@@ -421,7 +427,7 @@ void gm_control(int c,int busy){
     case 'I':dest[cursor]=cursor+1;report("ORIGINAL CHANNEL / W SAVE");break;
     case 'H':if(gaia){synth=synth%16+1;report("MATCH GAIA RX/TX CHANNEL / W SAVE");}break;
     case 'U':
-        unit=gaia?(unit&15)==15?16:unit+1:(unit+1)%127;
+        unit=sc55?(unit+1)%32:gaia?(unit&15)==15?16:unit+1:(unit+1)%127;
         automatic=false;extras=0;
         {char path[56];snprintf(path,sizeof path,"%s.CFG",root);
          int slot=load_path(path,model,model_len,unit);device=slot>=0?profile_at(slot):NULL;}
@@ -475,13 +481,15 @@ void gm_row(unsigned row,U *out){
         switch(row){
         case 16:y=2;snprintf(linebuf,81,"  %-20.20s   %s   ID $%02X    %-20s  %s",name,automatic?"AUTO":"USER",unit,identity,state);
             break;
-        case 17:y=3;snprintf(linebuf,81,"  %.50s   RX/TX %02u  REV %02X%02X%02X%02X",device?device->voices:"GM",synth,revision[0],revision[1],revision[2],revision[3]);
+        case 17:y=3;
+            if(sc55)snprintf(linebuf,81,"  %.43s   Panel ID %02u   Wire $%02X",device?device->voices:"GS",unit+1,unit);
+            else snprintf(linebuf,81,"  %.50s   RX/TX %02u  REV %02X%02X%02X%02X",device?device->voices:"GM",synth,revision[0],revision[1],revision[2],revision[3]);
             break;
         case 18:y=5;snprintf(linebuf,81,"  SELECTED   %03u / %03u    %-32.32s    %s",track,tracks,song,state);
             break;
-        case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE   U ID   H SYNTH   R READ",message);
+        case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE   U ID   %s",message,sc55?"":"H SYNTH   R READ");
             break;
-        case 20:y=26;strcpy(linebuf,"  DEVICE      S Scan     G GAIA     D General MIDI     T Test notes");
+        case 20:y=26;strcpy(linebuf,"  DEVICE      S Scan     G GAIA   C SC-55   D General MIDI     T Test notes");
             break;
         case 21:y=27;strcpy(linebuf,"  CHANNEL     J/K Select     O Route     I Original     M Mute     W Save");
             break;
