@@ -7,6 +7,11 @@ start:
     jsr put
     lda #0
     sta row
+.ifdef VGAGM
+    lda #63
+    sta command
+    jmp poll
+.endif
 loop:
     lda #0
     sta command
@@ -22,6 +27,11 @@ loop:
 save:
     sta command
 poll:
+.ifdef VGAGM
+    lda row
+    ora #64
+    sta auxrow
+.endif
     ldx #11
 copy:
     lda dcb,x
@@ -32,7 +42,15 @@ copy:
     bmi error
     lda command
     cmp #27
+.ifdef VGAGM
+    bne normal
+    lda buf
     beq done
+    jmp poll
+normal:
+.else
+    beq done
+.endif
     lda $58
     sta store+1
     lda $59
@@ -101,6 +119,9 @@ dcb:
     .byte $6d,1,$78,$40
     .word buf,5,40
 command: .byte 0
+.ifdef VGAGM
+auxrow: .byte 0
+.endif
 row: .byte 0
 buf: .res 40,0
 finish:

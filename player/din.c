@@ -20,6 +20,7 @@ static bool read_cfg(const char *path,char *buf,unsigned capacity){
 
 static int sm=-1;
 static bool bypass;
+#include "gm.inc"
 void din_init(void){
     uart_init(uart1,31250);
     uart_set_format(uart1,8,1,UART_PARITY_NONE);
@@ -40,12 +41,14 @@ void din_init(void){
 }
 /* Called on the playback core. Profile changes are gated until USB_DONE. */
 bool din_event(U s,U a,U b){
+    if(gm_stream){gm_note(s,a,b);return true;}
     if(bypass) return otg_send(s>>4,s,a,b,false);
     channel(s,a,b); return true;
 }
 bool din_passthrough(void){return bypass;}
 void din_legacy(void){bypass=true;}
 void din_poll(void){
+    gm_poll();
     if(scanning || live){
         for(int j=0;j<32 && uart_is_readable(uart1);j++) receive(uart_getc(uart1));
         tick();

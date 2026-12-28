@@ -14,6 +14,7 @@ static int extras;
 static const Profile *profile_at(int i){
     return i<BUILT?profiles+i:&local[i-BUILT].p;
 }
+static int load_path(const char *,const U *,int,U);
 static int load_local(const U *key,int len,U id){
     if(extras==EXTRA)return -1;
     char path[40];
@@ -23,6 +24,10 @@ static int load_local(const U *key,int len,U id){
         pos+=snprintf(path+pos,sizeof path-pos,"%02X",key[i]);
     }
     strcpy(path+pos,".CFG");
+    return load_path(path,key,len,id);
+}
+static int load_path(const char *path,const U *key,int len,U id){
+    if(extras==EXTRA)return -1;
     Local *l=local+extras;
     memset(l,0,sizeof *l);
     if(!read_cfg(path,l->text,sizeof l->text))return -1;

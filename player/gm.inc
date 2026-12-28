@@ -1,0 +1,251 @@
+// VGAGM owns one DIN endpoint. Only core 0 changes mappings, while stopped.
+// The MIDI core publishes activity without doing any SD or video work.
+#include "din.h"
+static const U gaia_key[]={0x41,0x41,2,0,0};
+static const U gm_key[]={0x7d,0,0,0,0}; // local fallback, stored under GM
+static U model[7],model_len,unit,revision[4],synth,dest[16],cursor;
+static unsigned muted,track,tracks;
+static bool generic,automatic,searching,awaiting,session,gaia;
+static _Atomic bool gm_stream;
+static _Atomic U peak[16],patch[16];
+static uint32_t expires;
+static char root[48],song[33],message[41],identity[24];
+static const Profile *device;
+static const char gm_default[]=
+ "GENERAL MIDI\nmodule\n16 channels / drums on 10\nProgram, volume, pan, sustain, bend\nGM System On (manual)\nFFFF\n0\nF0 7E 7F 09 01 F7\n";
+static const char gaia_default[]=
+ "ROLAND GAIA SH-01\nsynth+keyboard\n15 GM2 PCM parts + 1 synth / drums on 10\nSelect synth RX/TX on the GAIA and match with H\nGM2 System On (manual) / Roland model 00 00 41\nFFFF\n0\nF0 7E 7F 09 03 F7\n";
+static void report(const char *s){snprintf(message,sizeof message,"%.40s",s);}
+static void gm_note(U s,U a,U b){
+    unsigned ch=s&15,op=s&240;
+    if(op<128||op>=240||(muted&(1u<<ch)))return;
+    if(op==144 && b)peak[ch]=b;
+    if(op==192)patch[ch]=a;
+    din_byte(op|(dest[ch]-1));din_byte(a);
+    if(op!=192&&op!=208)din_byte(b);
+}
+static bool directory(const char *p){
+    FRESULT rc=f_mkdir(p);
+    return rc==FR_OK||rc==FR_EXIST;
+}
+static bool write_file(const char *path,const void *data,unsigned n,bool fresh){
+    static FIL f;UINT put=0;
+    if(f_open(&f,path,FA_WRITE|(fresh?FA_CREATE_NEW:FA_CREATE_ALWAYS))!=FR_OK)return false;
+    bool ok=f_write(&f,data,n,&put)==FR_OK && put==n;
+    return f_close(&f)==FR_OK && ok;
+}
+// Alternate two records so an interrupted save leaves the prior copy intact.
+typedef struct {
+    U magic[4],key[7],len,id,rev[4],reserved,map[16],mute[2],sequence,source,check;
+} Setup;
+static U gen;
+static int last;
+static U check(const Setup *p){
+    U crc=0;
+    for(unsigned i=0;i<sizeof(*p)-1;i++){
+        crc^=((const U*)p)[i];
+        for(int j=0;j<8;j++)crc=(U)((crc<<1)^((crc&128)?7:0));
+    }
+    return crc;
+}
+static bool record(int bank,Setup *p){
+    static FIL f;char path[56];UINT n=0;
+    snprintf(path,sizeof path,"%s.%c",root,'A'+bank);
+    if(f_open(&f,path,FA_READ)!=FR_OK)return false;
+    bool ok=f_size(&f)==sizeof *p && f_read(&f,p,sizeof *p,&n)==FR_OK && n==sizeof *p;
+    if(f_close(&f)!=FR_OK||!ok||memcmp(p->magic,"GM01",4)||p->len!=model_len||
+       memcmp(p->key,model,model_len)||p->id>126||p->reserved>16||p->check!=check(p))return false;
+    for(int i=0;i<16;i++)if(!p->map[i]||p->map[i]>16)return false;
+    return true;
+}
+static bool save_setup(void){
+    Setup p={0},verify;
+    memcpy(p.magic,"GM01",4);memcpy(p.key,model,model_len);p.len=model_len;
+    p.id=unit;p.reserved=synth;p.source=automatic;
+    memcpy(p.rev,revision,4);memcpy(p.map,dest,16);
+    p.mute[0]=muted;p.mute[1]=muted>>8;p.sequence=gen+1;p.check=check(&p);
+    int bank=last==0?1:0;char path[56];
+    snprintf(path,sizeof path,"%s.%c",root,'A'+bank);
+    if(!write_file(path,&p,sizeof p,false)||!record(bank,&verify)||memcmp(&p,&verify,sizeof p))return false;
+    gen=p.sequence;last=bank;return true;
+}
+static bool recall(void){
+    Setup a,b;
+    bool x=record(0,&a),y=record(1,&b);
+    if(!x&&!y){last=-1;gen=0;return false;}
+    last=y&&(!x||(U)(b.sequence-a.sequence)<128);
+    Setup *p=last?&b:&a;
+    gen=p->sequence;muted=p->mute[0]+256u*p->mute[1];synth=p->reserved;
+    memcpy(dest,p->map,16);
+    if(!automatic){unit=p->id;memcpy(revision,p->rev,4);}
+    return true;
+}
+static void choose(const U *keybytes,int len,const U *reply){
+    searching=false;automatic=reply!=NULL;generic=keybytes==gm_key;
+    gaia=len==5&&!memcmp(keybytes,gaia_key,5);
+    model_len=len;memcpy(model,keybytes,len);
+    unit=reply?reply[2]:gaia?16:0;
+    memset(revision,0,4);if(reply)memcpy(revision,reply+5+len,4);
+    char dir[28]="0:/PROFILES/";identity[0]=0;
+    for(int i=0;i<len;i++){
+        char tmp[5];snprintf(tmp,sizeof tmp,"%02X ",model[i]);strcat(identity,tmp);
+        if(i<len-4){tmp[2]=0;strcat(dir,tmp);}
+    }
+    if(generic){strcpy(dir,"0:/PROFILES/GM");strcpy(identity,"GM");}
+    snprintf(root,sizeof root,"%s/%02X%02X%02X%02X",dir,model[len-4],model[len-3],model[len-2],model[len-1]);
+    char path[56];snprintf(path,sizeof path,"%s.CFG",root);
+    const char *defaults=gaia?gaia_default:gm_default;
+    bool writable=directory("0:/PROFILES")&&directory(dir);
+    FILINFO fi;
+    if(writable && f_stat(path,&fi)==FR_NO_FILE)writable=write_file(path,defaults,strlen(defaults),true);
+    cursor=0;extras=0;muted=0;synth=gaia?1:0;
+    bool loaded=recall();
+    int slot=load_path(path,model,len,unit);
+    device=slot>=0?profile_at(slot):NULL;
+    if(!loaded)for(int i=0;i<16;i++){
+        dest[i]=device&&device->channel?device->channel:(unsigned)i+1;
+        if(device&&!(device->mask&(1u<<i)))muted|=1u<<i;
+    }
+    if(!device)report("CFG INVALID OR MISSING / GM ROUTING");
+    else if(!writable||!save_setup())report("PROFILE SAVE FAILED / RAM ONLY");
+    else if(!reply && generic)report("GM FALLBACK / G GAIA OR S SCAN");
+    else if(!gaia && reply && !strcmp(device->name,"GENERAL MIDI"))report("UNKNOWN / GM FALLBACK OR G GAIA");
+    else report(loaded?"PROFILE RECALLED / B BROWSE":"PROFILE SAVED / B BROWSE");
+}
+static U answer[17];
+static unsigned bytes;
+static bool received;
+static void gm_scan(void){
+    while(uart_is_readable(uart1))(void)uart_getc(uart1);
+    bytes=0;received=false;searching=true;
+    send((U[]){240,126,127,6,1,247},6);expires=now_ms()+1000;
+    report("IDENTITY REQUEST / WAITING FOR REPLY");
+}
+static void gm_input(U b){
+    if(b>=248||received)return;
+    if(b==240){bytes=1;answer[0]=b;return;}
+    if(!bytes)return;
+    if(b==247){
+        if((bytes==14||bytes==16)&&bytes==(answer[5]?14u:16u)&&answer[1]==126&&
+           answer[2]<127&&answer[3]==6&&answer[4]==2)received=true;
+        else bytes=0;
+    }else if(b>=128||bytes>=16)bytes=0;
+    else answer[bytes++]=b;
+}
+static void gm_poll(void){
+    if(searching && (int32_t)(now_ms()-expires)>2000)searching=false;
+    if(searching)for(int i=0;i<32&&uart_is_readable(uart1);i++)gm_input(uart_getc(uart1));
+}
+static void gm_list(int step){
+    U info[40];
+    mp_directory_refresh();mp_directory_reply(0,info);
+    tracks=info[5];song[0]=0;
+    if(!tracks){track=0;report("CHECK /MIDI FOR .MID FILES");return;}
+    if(!track||track>tracks)track=1;
+    else if(step>0)track=track%tracks+1;
+    else if(step<0)track=track==1?tracks:track-1;
+    mp_directory_reply(track,info);memcpy(song,info+8,32);song[32]=0;
+    report("P PLAY / B NEXT / F PREVIOUS");
+}
+static void gm_start(void){
+    awaiting=false;
+    if(!mp_start()){report("LOAD FAILED / CHECK MIDI FILE");return;}
+    for(int i=0;i<16;i++){peak[i]=0;patch[i]=0;}
+    bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
+}
+void gm_control(int c,int busy){
+    if(busy){
+        if(c=='X'||c==27){mp_stop();report("STOPPING");}
+        return;
+    }
+    if(gm_stream){
+        gm_stream=false;playing=0;
+        report(mp_state()==MP_ERROR?"PLAYBACK ERROR":"STOPPED / B NEXT OR P PLAY");
+    }
+    if(c==27||c=='X'){
+        if(awaiting)mp_stop();
+        awaiting=searching=false;report("STOPPED");
+        return;
+    }
+    if(awaiting){if(mp_state()!=MP_LOADING)gm_start();return;}
+    if(!session||c=='?'){
+        stop();session=true;track=tracks=0;song[0]=0;gm_scan();return;
+    }
+    if(c=='S'){gm_scan();return;}
+    if(c=='G'){choose(gaia_key,5,NULL);return;}
+    if(c=='D'){choose(gm_key,5,NULL);return;}
+    if(searching){
+        if(received)choose(answer+5,bytes-9,answer);
+        else if((int32_t)(now_ms()-expires)>=0)choose(gm_key,5,NULL);
+        else return;
+    }
+    if(!model_len){choose(gm_key,5,NULL);return;}
+    switch(c){
+    case 'B':case 'F':gm_list(c=='B'?1:-1);break;
+    case 'P':
+        if(!track)gm_list(0);
+        if(!track)break;
+        if(!mp_select_entry(track)){track=0;report("B REFRESH FILES");break;}
+        mp_load();
+        if(mp_state()==MP_LOADING){awaiting=true;report("LOADING / X CANCEL");}
+        else gm_start();
+        break;
+    case 'J':cursor=(cursor+15)%16;break;
+    case 'K':cursor=(cursor+1)%16;break;
+    case 'M':muted^=1u<<cursor;report("MUTE CHANGED / W SAVE");break;
+    case 'O':dest[cursor]=dest[cursor]%16+1;report("OUTPUT CHANGED / W SAVE");break;
+    case 'I':dest[cursor]=cursor+1;report("ORIGINAL CHANNEL / W SAVE");break;
+    case 'H':if(gaia){synth=synth%16+1;report("MATCH GAIA RX/TX CHANNEL / W SAVE");}break;
+    case 'U':
+        unit=gaia?(unit&15)==15?16:unit+1:(unit+1)%127;
+        automatic=false;extras=0;
+        {char path[56];snprintf(path,sizeof path,"%s.CFG",root);
+         int slot=load_path(path,model,model_len,unit);device=slot>=0?profile_at(slot):NULL;}
+        report("MANUAL ID / W SAVE");break;
+    case 'W':report(save_setup()?"SETTINGS SAVED AND VERIFIED":"SAVE FAILED / CHECK SD");break;
+    case 'Y':
+        if(device&&device->count){
+            const Packet *f=&device->actions[0].frames[0];send(f->b,f->n);report("PROFILE SYSEX SENT");
+        }else report("NO SYSEX DEFINED");
+        break;
+    }
+}
+void gm_row(unsigned row,U *out){
+    char linebuf[81]={0},small[41]={0};
+    const char *name=device?device->name:"GENERAL MIDI";
+    const char *state=searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
+    unsigned col=7;
+    if(row<16){
+        unsigned d=dest[row],v=peak[row],p=patch[row];
+        if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
+        bool off=muted&(1u<<row);
+        const char *part=off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
+        col=row==cursor?3:off?4:d==10?6:7;
+        snprintf(linebuf,81,"  %c   %02u      %02u      %-7s      %03u        %-16.*s      %s",
+            row==cursor?'>':' ',row+1,d,part,p+1,(int)((v+7)/8),"################",off?"OFF":"ON");
+        snprintf(small,41,"%c %02u > %02u  %-7s  PROGRAM %03u",row==cursor?'>':' ',row+1,d,part,p+1);
+        gm_line(row+8,col,linebuf);
+    }else{
+        unsigned y=0;
+        switch(row){
+        case 16:y=2;snprintf(linebuf,81,"  %-20.20s   %s   ID $%02X    %-20s  %s",name,automatic?"AUTO":"USER",unit,identity,state);
+            snprintf(small,41,"%-20.20s ID %02X %s",name,unit,state);break;
+        case 17:y=3;snprintf(linebuf,81,"  %.50s   RX/TX %02u  REV %02X%02X%02X%02X",device?device->voices:"GM",synth,revision[0],revision[1],revision[2],revision[3]);
+            snprintf(small,41,"%02u/%02u %.32s",track,tracks,song);break;
+        case 18:y=5;snprintf(linebuf,81,"  /MIDI   %02u / %02u    %-32.32s    %s",track,tracks,song,state);
+            snprintf(small,41,"%.40s",message);break;
+        case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE    U ID    H SYNTH",message);
+            strcpy(small,"S SCAN   G GAIA   D GM   Y SEND SYSEX");break;
+        case 20:y=26;strcpy(linebuf,"  B NEXT   F PREV   P PLAY   X STOP   S SCAN   G GAIA   D GM   ESC EXIT");
+            strcpy(small,"B NEXT  F PREV  P PLAY  X STOP");break;
+        case 21:y=27;strcpy(linebuf,"  J/K SOURCE   O OUTPUT   I RESET CH   M MUTE   Y SEND PROFILE SYSEX");
+            strcpy(small,"J/K CH   O OUTPUT  I RESET CH   M MUTE");break;
+        case 22:y=28;snprintf(linebuf,81,"  %.75s",device?device->sysex:"");
+            strcpy(small,"U ID   H GAIA SYNTH   W SAVE   ESC EXIT");break;
+        case 23:y=4;snprintf(linebuf,81,"  %.75s",device?device->controls:"");
+            snprintf(small,41,"%.39s",device?device->sysex:"");break;
+        }
+        gm_line(y,row==19?3:row==16||row==18?6:7,linebuf);
+    }
+    memset(out,32,40);memcpy(out,small,strlen(small));
+}

@@ -4,8 +4,8 @@
 #include <assert.h>
 #include "../player/din.h"
 #define ATARI_FW_MAJOR 0
-#define ATARI_FW_MINOR 8
-#define ATARI_FW_PATCH 5
+#define ATARI_FW_MINOR 9
+#define ATARI_FW_PATCH 0
 
 static bool active;
 static char lines[30][81];
@@ -19,12 +19,14 @@ static void banner_coloured(int row,const char *left,const char *right,int fg,in
 }
 static uint8_t grid[30][80];
 static void cell(int r,int c,int code,int attr){assert((attr||code==128)&&r>=0&&r<30&&c>=0&&c<80);grid[r][c]=code;}
+static void blank_frame(void){memset(grid,0,sizeof grid);}
 static void vga_stop(void){active=false;}
 static bool vga_start(int mode){din_release();assert(mode==31);if(active)return false;active=true;memset(grid,0,sizeof grid);return true;}
 #include "../player/display.inc"
 int main(){
  din_boot();
- assert(active && !strcmp(lines[6],"v0.8.5") && strstr(lines[9],"28 DEC 2026"));
+ assert(active && !strcmp(lines[6],"v0.9.0") && strstr(lines[9],"28 DEC 2026"));
+ gm_line(8,7,"GM");assert(din_owner==DIN_GM);din_release();din_boot();
  assert(!din_storage(false,false,false));assert(strstr(lines[20],"Mount failed"));
  assert(din_storage(true,true,false));assert(strstr(lines[20],"recovery"));
  assert(din_storage(true,false,false));assert(strstr(lines[20],"SD mounted"));
@@ -39,7 +41,7 @@ int main(){
  assert(din_storage(false,false,true));
  din_boot_frame(0x6d,0x71);
  assert(active && strstr(lines[20],"absent") && strstr(lines[24],"VGA READY"));
- assert(!strcmp(lines[6],"v0.8.5"));
+ assert(!strcmp(lines[6],"v0.9.0"));
  assert(din_owner==DIN_BOOT); // standalone, no Atari attached
  assert(vga_start(31) && din_owner==DIN_FREE);
  din_boot_frame(0x31,0x52);assert(grid[18][61]==0);

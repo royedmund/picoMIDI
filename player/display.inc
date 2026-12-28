@@ -1,6 +1,6 @@
 // All views share the VGA8 framebuffer. Startup never waits for the monitor.
 #include "release.h"
-enum { DIN_FREE, DIN_BOOT };
+enum { DIN_FREE, DIN_BOOT, DIN_GM };
 static int din_owner;
 static uint32_t sio_frames;
 
@@ -64,4 +64,14 @@ void din_slots(int slot,const char *status){
     line(23,6,"      PICOUPD",false);
     for(unsigned i=0;i<60 && status[i];i++)
         cell(23,20+i,status[i]-32,status[0]=='R'?2:3);
+}
+void gm_line(unsigned row,unsigned colour,const char *s){
+    if(din_owner!=DIN_GM){
+        if(din_owner==DIN_BOOT)blank_frame();
+        else if(!vga_start(31))return;
+        din_owner=DIN_GM;
+        banner_coloured(0,"picoMIDI  /  VGAGM","DIN 01",7,4);
+        line(7,2,"      SRC     OUT     PART         PATCH      VELOCITY              ROUTE",false);
+    }
+    line(row,colour,s,false);
 }

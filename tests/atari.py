@@ -48,6 +48,9 @@ cpu,m=load('PICOMIDI')
 m[764]=255
 assert run(cpu,0xffff)==list(range(24))
 assert m[0x8000:0x8000+920]==[33]*920
+cpu,m=load('VGAGM')
+m[764]=255
+assert run(cpu,0xffff)==list(range(64,88))
 cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84
