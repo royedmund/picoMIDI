@@ -180,16 +180,67 @@ static void gm_poll(void){
         if(searching)gm_input(b);
     }
 }
-static void gm_list(int step){
-    U info[40];
-    mp_directory_refresh();mp_directory_reply(0,info);
-    tracks=info[5];song[0]=0;
-    if(!tracks){track=0;report("CHECK /MIDI FOR .MID FILES");return;}
-    if(!track||track>tracks)track=1;
-    else if(step>0)track=track%tracks+1;
-    else if(step<0)track=track==1?tracks:track-1;
-    mp_directory_reply(track,info);memcpy(song,info+8,32);song[32]=0;
-    report("P PLAY / B NEXT / F PREVIOUS");
+// Atari uses a cached page. Drawing SIO rows must never rescan a directory.
+enum { PAGE_ROWS=14 };
+static unsigned folders,page_start,return_to;
+static bool child,limited,list_error;
+static char page_names[PAGE_ROWS][33],location[33];
+static void show_page(void){
+    page_start=track?1+((track-1)/PAGE_ROWS)*PAGE_ROWS:1;
+    memset(page_names,0,sizeof page_names);
+    for(unsigned i=0;i<PAGE_ROWS&&page_start+i<=tracks;i++){
+        unsigned n=page_start+i;
+        U r[40];
+        mp_browser_reply(n<=folders?3:2,n<=folders?n:n-folders,r);
+        if(!r[4])memcpy(page_names[i],r+8,32);
+    }
+    strcpy(song,track?page_names[track-page_start]:"");
+}
+static void open_list(unsigned folder,unsigned select){
+    U r[40],d[40];
+    mp_browser_reply(folder?4:1,folder,r);
+    bool failed=r[4]!=0;
+    if(folder&&failed)mp_browser_reply(1,0,r);
+    mp_browser_reply(3,0,d);
+    child=(r[7]&2)!=0;
+    limited=((r[7]|d[7])&1)!=0;
+    list_error=r[4]||d[4];
+    folders=list_error?0:d[5];
+    tracks=list_error?0:folders+r[5];
+    track=!tracks?0:select&&select<=tracks?select:1;
+    memcpy(location,r+8,32);location[32]=0;
+    show_page();
+    if(failed)report("CANNOT OPEN FOLDER / L ROOT");
+}
+static void move_list(int step){
+    if(!tracks)return;
+    int n=(int)track+step;
+    if(n<1)n=step==-1?(int)tracks:1;
+    if(n>(int)tracks)n=step==1?1:(int)tracks;
+    track=(unsigned)n;
+    if(track<page_start||track>=page_start+PAGE_ROWS)show_page();
+    else strcpy(song,page_names[track-page_start]);
+    report(track<=folders?"RETURN OPEN FOLDER":"RETURN PLAY / X STOP");
+}
+static void atari_list(unsigned row,char *s,const char *state,const char *name){
+    s[0]=0;
+    switch(row){
+    case 0:snprintf(s,41," VGAGM   %-20.20s    %s",name,state);break;
+    case 1:snprintf(s,41,"%s%.32s",child?"/MIDI/":"",location);break;
+    case 2:snprintf(s,41," %03u/%03u    %02u DIR   %02u MID   %s",track%1000,tracks%1000,folders%100,(tracks-folders)%100,limited?"LIMIT":"");break;
+    case 17:strcpy(s,"----------------------------------------");break;
+    case 18:snprintf(s,41,"%.40s",message);break;
+    case 19:strcpy(s," -/+ MOVE   </> PAGE   RETURN OPEN/PLAY");break;
+    case 20:strcpy(s," BACKSPACE UP   L ROOT   X STOP   ESC");break;
+    case 21:strcpy(s," S SCAN   G GAIA   D GM   T NOTE TEST");break;
+    case 22:strcpy(s," J/K CHANNEL   M MUTE   O MAP   W SAVE");break;
+    case 23:snprintf(s,41," TX %u   RX %u   ERR %u",tx_count%1000000,rx_count%1000000,errors%100000);break;
+    default:{
+        unsigned i=row-3,n=page_start+i;
+        if(!tracks&&!i)strcpy(s,list_error?" Cannot read /MIDI. L to retry.":" No MIDI files here. L for /MIDI.");
+        else if(n<=tracks)snprintf(s,41,"%c %s %.32s",track==n?'>':' ',n<=folders?"[DIR]":"     ",page_names[i]);
+        break;
+    }}
 }
 static void gm_start(void){
     awaiting=false;
@@ -217,7 +268,7 @@ void gm_control(int c,int busy){
     if(c=='?')cancel_test();
     if(awaiting){if(mp_state()!=MP_LOADING)gm_start();return;}
     if(!session||c=='?'){
-        stop();session=true;track=tracks=0;song[0]=0;gm_scan();return;
+        stop();session=true;return_to=1;open_list(0,1);gm_scan();return;
     }
     if(c=='T'){
         searching=false;test_step=1;tone(true);test_due=now_ms()+500;
@@ -244,11 +295,15 @@ void gm_control(int c,int busy){
     }
     if(!model_len){choose(gm_key,5,NULL);return;}
     switch(c){
-    case 'B':case 'F':gm_list(c=='B'?1:-1);break;
-    case 'P':
-        if(!track)gm_list(0);
-        if(!track)break;
-        if(!mp_select_entry(track)){track=0;report("B REFRESH FILES");break;}
+    case 'B':case '+':case 29:move_list(1);break;
+    case 'F':case '-':case 28:move_list(-1);break;
+    case '>':case 31:move_list(PAGE_ROWS);break;
+    case '<':case 30:move_list(-PAGE_ROWS);break;
+    case 126:case 8:case 'L':report("ROOT / RETURN OPEN OR PLAY");open_list(0,child?return_to:1);break;
+    case 155:case 13:case 'P':
+        if(!track){report("EMPTY / L ROOT");break;}
+        if(track<=folders){return_to=track;report("BACKSPACE UP / RETURN PLAY");open_list(track,1);break;}
+        if(!mp_browser_select(track-folders)){report("L REFRESH FILES");break;}
         mp_load();
         if(mp_state()==MP_LOADING){awaiting=true;report("LOADING / X CANCEL");}
         else gm_start();
@@ -298,29 +353,29 @@ void gm_row(unsigned row,U *out){
         col=row==cursor?3:off?4:d==10?6:7;
         snprintf(linebuf,81,"  %c   %02u      %02u      %-7s      %03u        %-16.*s      %s",
             row==cursor?'>':' ',row+1,d,part,p+1,(int)((v+7)/8),"################",off?"OFF":"ON");
-        snprintf(small,41,"%c %02u > %02u  %-7s  PROGRAM %03u",row==cursor?'>':' ',row+1,d,part,p+1);
         gm_line(row+8,col,linebuf);
     }else{
         unsigned y=0;
         switch(row){
         case 16:y=2;snprintf(linebuf,81,"  %-20.20s   %s   ID $%02X    %-20s  %s",name,automatic?"AUTO":"USER",unit,identity,state);
-            snprintf(small,41,"%-20.20s ID %02X %s",name,unit,state);break;
+            break;
         case 17:y=3;snprintf(linebuf,81,"  %.50s   RX/TX %02u  REV %02X%02X%02X%02X",device?device->voices:"GM",synth,revision[0],revision[1],revision[2],revision[3]);
-            snprintf(small,41,"%02u/%02u %.32s",track,tracks,song);break;
+            break;
         case 18:y=5;snprintf(linebuf,81,"  /MIDI   %02u / %02u    %-32.32s    %s",track,tracks,song,state);
-            snprintf(small,41,"%.40s",message);break;
+            break;
         case 19:y=25;snprintf(linebuf,81,"  %-40s   W SAVE   U ID   H SYNTH   R READ",message);
-            strcpy(small,"S SCAN   G GAIA   D GM   Y SEND SYSEX");break;
-        case 20:y=26;strcpy(linebuf,"  B NEXT   F PREV   P PLAY   X STOP   S SCAN   G GAIA   D GM   ESC EXIT");
-            strcpy(small,"B NEXT  F PREV  P PLAY  X STOP");break;
+            break;
+        case 20:y=26;strcpy(linebuf,"  -/+ MOVE   RETURN OPEN/PLAY   X STOP   S SCAN   G GAIA   D GM   ESC EXIT");
+            break;
         case 21:y=27;strcpy(linebuf,"  J/K SOURCE   O OUTPUT   I RESET CH   M MUTE   Y SEND PROFILE SYSEX");
-            strcpy(small,"J/K CH   O OUTPUT  I RESET CH   M MUTE");break;
+            break;
         case 22:y=28;snprintf(linebuf,81,"  %.75s",device?device->sysex:"");
-            strcpy(small,"U ID  H SYNTH  R READ  W SAVE  ESC EXIT");break;
+            break;
         case 23:y=4;snprintf(linebuf,81,"  %.75s",device?device->controls:"");
-            snprintf(small,41,"%.39s",device?device->sysex:"");break;
+            break;
         }
         gm_line(y,row==19?3:row==16||row==18?6:7,linebuf);
     }
+    if(row<24)atari_list(row,small,state,name);
     memset(out,32,40);memcpy(out,small,strlen(small));
 }

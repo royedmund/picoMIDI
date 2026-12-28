@@ -35,7 +35,16 @@ static bool bypass;
 static int mp_state(void){return 0;}
 static void mp_directory_refresh(void){}
 static void mp_directory_reply(unsigned n,U *r){memset(r,0,40);r[5]=1;strcpy((char*)r+8,"TEST.MID");}
-static bool mp_select_entry(unsigned n){return n==1;}
+static int inside,largest=1;
+static void mp_browser_reply(unsigned op,unsigned n,U *r){
+    memset(r,0,40);
+    if(op==1)inside=0;
+    if(op==4)inside=1;
+    r[5]=op==3?!inside:inside?largest:1;
+    r[7]=inside?2:0;
+    strcpy((char*)r+8,op==3?"BAND":op==2?inside?"CHILD.MID":"TEST.MID":inside?"BAND":"/MIDI");
+}
+static bool mp_browser_select(unsigned n){return n==1;}
 static bool mp_start(void){return true;}
 static void mp_load(void){}
 static void mp_stop(void){}
@@ -83,7 +92,19 @@ int main(void){
     for(int i=0;i<6;i++)q[end++]=inquiry[i];
     q[end++]=0x90;q[end++]=0x800;gm_poll();clock_ms+=1010;gm_control(0,0);
     assert(echo&&strstr(message,"ECHO")&&notes==1&&rx_count==8&&errors==1);
+    gm_control('L',0);gm_row(3,tmp);
+    assert(!memcmp(tmp,"> [DIR] BAND",12));
+    largest=19;gm_control(155,0);gm_row(3,tmp);
+    assert(child&&tracks==19&&!memcmp(tmp,">       CHILD.MID",17));
+    gm_control('>',0);assert(track==15&&page_start==15);
+    gm_control('-',0);assert(track==14&&page_start==1);
+    gm_control(126,0);assert(!child&&track==1);
+    largest=0;gm_control(155,0);assert(!tracks&&child);
+    gm_control(155,0);assert(!playing);
+    gm_control('L',0);gm_control('+',0);gm_control(155,0);assert(playing);
+    gm_control('X',1);gm_control(0,0);
     gm_control(27,0);assert(!session);
+    puts("PASS: Atari folder entry, page boundary, parent, empty and Return playback");
     puts("PASS: direct DIN test, cancellation, echo, input and error counters");
     puts("PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery");
 }
