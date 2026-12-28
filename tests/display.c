@@ -20,11 +20,9 @@ static void banner_coloured(int row,const char *left,const char *right,int fg,in
 static uint8_t grid[30][80];
 static void cell(int r,int c,int code,int attr){assert((attr||code==128)&&r>=0&&r<30&&c>=0&&c<80);grid[r][c]=code;}
 static void vga_stop(void){active=false;}
-static void blank_frame(void){memset(grid,0,sizeof grid);memset(lines,0,sizeof lines);}
 static bool vga_start(int mode){din_release();assert(mode==31);if(active)return false;active=true;memset(grid,0,sizeof grid);return true;}
 #include "../player/display.inc"
 int main(){
- uint8_t line[40];
  din_boot();
  assert(active && !strcmp(lines[6],"v0.8.4") && strstr(lines[9],"28 DEC 2026"));
  assert(!din_storage(false,false,false));assert(strstr(lines[20],"Mount failed"));
@@ -32,26 +30,16 @@ int main(){
  assert(din_storage(true,false,false));assert(strstr(lines[20],"SD mounted"));
  for(int n=0;n<4096;n++)din_boot_frame(0x31,0x52);
  assert(din_owner==DIN_BOOT && grid[18][24]=='1'-32 && grid[18][61]=='3'-32 && grid[18][67]=='2'-32);
- memset(line,'G',40);
- din_show(24,line);assert(din_owner==DIN_BOOT);
- din_show(23,line);
- assert(din_owner==DIN_PLAYER && active && grid[26][59]==39 && !lines[6][0]);
- din_show(0,line);assert(grid[3][20]==39 && grid[26][59]==39);
- din_release();active=true;
- din_show(1,line);assert(din_owner==DIN_FREE && grid[4][20]==0);
- active=false;din_show(1,line);
- assert(grid[3][20]==0 && grid[4][20]==39 && grid[26][59]==0);
+ din_boot_frame(0x6d,0x78);
+ assert(din_owner==DIN_BOOT && active && grid[18][67]=='8'-32);
  din_release();din_boot();
  assert(din_storage(false,false,true));
  din_boot_frame(0x6d,0x71);
  assert(active && strstr(lines[20],"absent") && strstr(lines[24],"VGA READY"));
  assert(!strcmp(lines[6],"v0.8.4"));
  assert(din_owner==DIN_BOOT); // standalone, no Atari attached
- din_show(0,line);
- assert(din_owner==DIN_PLAYER && active && !lines[6][0]);
- din_boot_frame(0x31,0x52);assert(grid[18][61]==0);
- din_release();din_boot();
  assert(vga_start(31) && din_owner==DIN_FREE);
+ din_boot_frame(0x31,0x52);assert(grid[18][61]==0);
  din_boot();assert(din_owner==DIN_FREE && active); // native app owns VGA
  assert(!din_storage(false,false,true));
 }

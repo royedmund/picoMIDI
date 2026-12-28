@@ -9,7 +9,6 @@ bool din_event(uint8_t s,uint8_t a,uint8_t b);
 bool din_passthrough(void);
 void din_legacy(void);
 void din_row(unsigned row,uint8_t *out);
-void din_show(unsigned row,const uint8_t *data);
 void din_release(void);
 void din_boot(void);
 bool din_media_unavailable(void);

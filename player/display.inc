@@ -1,6 +1,6 @@
 // All views share the VGA8 framebuffer. Startup never waits for the monitor.
 #include "release.h"
-enum { DIN_FREE, DIN_PLAYER, DIN_BOOT };
+enum { DIN_FREE, DIN_BOOT };
 static int din_owner;
 static uint32_t sio_frames;
 
@@ -40,19 +40,6 @@ bool din_storage(bool mounted,bool fault,bool unavailable){
         line(22,7,"      BW-DOS        Power off, insert card and restart",false);
     }else line(20,3,"      STORAGE       Mount failed - check SD format and PICOHD.IMG",false);
     return mounted||fault||unavailable;
-}
-void din_show(unsigned row,const uint8_t *data){
-    if(row>=24)return;
-    if(din_owner!=DIN_PLAYER){
-        if(din_owner==DIN_BOOT)blank_frame(); // maintain sync
-        else if(!vga_start(31))return;
-        din_owner=DIN_PLAYER;
-    }
-    unsigned colour=row==0?15:row==2?3:row==7?6:7;
-    for(int i=0;i<40;i++){
-        uint8_t code=data[i];
-        cell(row+3,i+20,(code>=32&&code<127)?code-32:0,colour);
-    }
 }
 // Called only after a complete SIO command passes its checksum.
 // Touch only the digits to keep command response latency low.
