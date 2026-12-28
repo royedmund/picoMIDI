@@ -32,7 +32,7 @@ def run(cpu,end,limit=150000):
             ptr=m[772]+256*m[773]
             assert m[770:772]==[120,64]
             rows.append(m[779])
-            m[ptr:ptr+40]=[65]*40
+            m[ptr:ptr+40]=([33] if m[779]>=192 else [65])*40
             if len(rows)==24:return rows
             cpu.p&=127
         cpu.step()
@@ -50,7 +50,8 @@ assert run(cpu,0xffff)==list(range(24))
 assert m[0x8000:0x8000+920]==[33]*920
 cpu,m=load('VGAGM')
 m[764]=255
-assert run(cpu,0xffff)==list(range(64,88))
+assert run(cpu,0xffff)==list(range(192,216))
+assert m[0x8000:0x8000+920]==[33]*920
 cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84

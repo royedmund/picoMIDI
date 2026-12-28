@@ -19,6 +19,26 @@ def listing(source):
     numbers=[int(row.split()[0]) for row in rows]
     assert sorted(set(numbers))==numbers and max(map(len,rows))<=110
     return ('\x1b'.join(rows)+'\x1b').encode('ascii').replace(b'\x1b',b'\x9b')
+def rebuild_system(master,startup):
+    # Use the platform factory formatter and preserve the boot code and DOS.
+    src=hd.volume(master,0)
+    fresh=hd.blank(master,0)
+    w=hd.ImageWriter(hd.volume(fresh,0))
+    omit={'APT','APETIME','IDEP2TD','RTIME8','S2UTIME','SIDE3TD','ULSD12TD','XFSIO'}
+    before=hd.inventory(src)
+    del before[('CONFIG.BAT',)]
+    for folder in ('DOS','MAN'):
+        w.mkdir(folder)
+        for name,data in hd.contents(src,[folder]).items():
+            if name.split('.')[0] in omit:
+                del before[folder,name]
+            else:w.add([folder],name,data)
+    w.add([],'STARTUP.BAT',startup)
+    entries=hd.Volume(w.sector,hd.N,256).resolve(['DOS'])
+    hd.putle(w.boot,40,next(e.map for e in entries if e.name=='XBW15.DOS'))
+    w.finish()
+    return hd.apply(fresh,w,0),before
+
 def curate(out):
     path=out/'PICOHD.IMG'
     parts=hd.split(path.read_bytes())
@@ -42,7 +62,17 @@ def curate(out):
         writer.mkdir(folder)
         for stem in names.split():
             data=files[stem+'.COM']
-            if stem=='TERM30':stem='VT200'
+            # Fixed-width screen labels, after upstream binary comparisons.
+            if stem in ('ANSI80','TERM80','TERM30'):
+                def rename(a,b,delta):
+                    nonlocal data
+                    old=bytes(v+delta for v in a.encode())
+                    assert len(a)==len(b) and data.count(old)==1
+                    data=data.replace(old,bytes(v+delta for v in b.encode()))
+                for shift in (-32,96):rename('0.7.41','0.9.5 ',shift)
+                if stem=='TERM30':
+                    rename('TERM30','VT200 ',96)
+                    stem='VT200'
             install(folder,stem+'.COM',data)
     obj=out/'boxes.o'
     subprocess.run(['ca65','-I',sdk,sdk/'boxes.s','-o',obj],check=True)
@@ -60,14 +90,11 @@ def curate(out):
     old=hd.contents(sysdisk,[])['STARTUP.BAT']
     assert old.count(b'D2:>COMMS')==1
     startup=old.replace(b'D2:>COMMS',b'D2:>COMMS;D2:>VGA')
-    system=hd.ImageWriter(sysdisk)
-    system.add([],'STARTUP.BAT',startup,overwrite=True)
-    parts[0]=hd.apply(parts[0],system,0)
+    parts[0],before=rebuild_system(parts[0],startup)
     image=hd.pack(parts)
     readback=hd.split(image)
     assert readback==parts and parts[2:]==original[2:] and len(image)==67107216
     for i,p in enumerate(readback):hd.Writer(hd.volume(p,i)).validate()
-    before=hd.inventory(sysdisk)
     before[('STARTUP.BAT',)]=hd.sha(startup)
     assert before==hd.inventory(hd.volume(readback[0],0))
     got=hd.inventory(hd.volume(readback[1],1))

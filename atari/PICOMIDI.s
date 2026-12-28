@@ -33,7 +33,7 @@ save:
 poll:
 .ifdef VGAGM
     lda row
-    ora #64
+    ora #192 ; GM row with native ANTIC codes from firmware 0.9.5
     sta auxrow
 .endif
     ldx #11
@@ -75,6 +75,7 @@ ready:
     ldx #0
 write:
     lda buf,x
+.ifndef VGAGM
     cmp #32
     bcc space
     cmp #96
@@ -85,6 +86,7 @@ write:
 space:
     lda #0
 lower:
+.endif
 store:
     sta $ffff,x
     inx

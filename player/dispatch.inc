@@ -22,6 +22,13 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
     uint8_t data[40];
     if(gm){if(frame[2]==27){memset(data,0,40);if(previous==DIN_PLAYING)data[0]=1;else din_release();}else gm_row(frame[3]&63,data);}
     else din_row(frame[3]&127,data);
+    // Bit 7 selects native screen codes only in the GM bank. Keep ESC binary.
+    if(gm && (frame[3]&128) && frame[2]!=27){
+        for(unsigned i=0;i<40;i++){
+            unsigned c=data[i];
+            data[i]=c<32?0:c<96?c-32:c;
+        }
+    }
     send_byte(0x43);sleep_us(1000);send_bytes(data,40);send_byte(checksum(data,40));continue;
 }
 if(frame[0]==MIDI_DEVICE && (frame[1]==0x71 || frame[1]==0x74 ||

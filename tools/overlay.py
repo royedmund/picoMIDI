@@ -105,10 +105,7 @@ else:
         L('skip_reason'+str(number))
     text(15,2,'CHECK STATUS AND UPDATE SETTINGS    '); E(0x60)
     L('bad_link'); text(15,2,'SIO COMMUNICATION FAILED            '); E(0x60)''')
-    edit('PICO/tools/build_term80.py',"ui.title(name+'  /  VGA'", "ui.title(('VT200' if name=='TERM30' else name)+'  /  VGA'")
-    term=Path('PICO/tools/build_term80.py')
-    term.write_text(term.read_text().replace('0.7.41','0.9.5'))
-    script='Build-XEGS.sh' 
+    script='Build-XEGS.sh'
     edit(script,'    firmware Standard','    : # only the DIN VGA8 target')
     edit(script,'    git apply "$vga/firmware.patch"','    git apply "$vga/firmware.patch"\n    python3 "$DIN_HOME/tools/overlay.py" firmware')
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
