@@ -1,5 +1,5 @@
 # picoMIDI • Atari XE / XEGS
-**0.8.4 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
+**0.8.5 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
 The Atari is the primary display for BW-DOS, keyboard input and Atari graphics. VGA is an independent secondary display. The Pico reads Standard MIDI Files
 from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
@@ -10,14 +10,30 @@ are independent of the Atari SIO and VGA code.
 
 [SIO bench log · 28 December 2026](docs/SIO-bench-2026-12-28.md)
 
-## Independent displays · 0.8.4
+## Upgrading a working 0.8.4 system
 
-[Disk image](firmware/0.8.4/PICOHD.zip) · [Pico 2 W BOOTSEL firmware](firmware/0.8.4/atari_sio_updater.uf2) · [Checksums](firmware/0.8.4/SHA256SUMS.txt)
+Keep the current PICOHD.IMG. Back up the SD card first. With the system powered off, replace only `UPDATE/ATARISIO.UPD` on the physical SD card with [the 0.8.5 package](firmware/0.8.5/ATARISIO.UPD). Run PICOUPD on the Atari. The 0.3 client can perform this check. Verify installed 0.8.4 and candidate 0.8.5 before confirming. Leave both machines powered throughout any write and restart.
+
+If preflight reports **05 / NO FLASH**, exit. The current firmware could not validate a safe inactive target. Use the [BOOTSEL UF2](firmware/0.8.5/atari_sio_updater.uf2) with external power disconnected to run the diagnostics. Do not erase or repartition the board. The UF2 does not provision A/B slots. If a write has already started and fails, record the status and stop.
+
+### Reading the VGA screen
+
+- FLASH identifies the ROM boot partition. An unconfirmed slot means the firmware cannot identify A or B.
+- PICOUPD READY shows which inactive slot passed the boot-time target checks. Package validation and the write-time checks still apply.
+- OFF identifies a missing A/B pair, a boot check failure, an unavailable target or a boot outside the expected slots. Photograph both lines for diagnosis.
+
+### Atari utility
+
+Copy [PICOUPD.COM 0.4](firmware/0.8.5/PICOUPD.COM) to `D2:>TOOLS>PICOUPD.COM` with your image file manager on a backup copy, or use the fresh image below. The utility adds explanations below the status message while retaining SIO, state and error codes. Error 03 means the version is equal or older. It occurs before partition validation. Installing firmware alone leaves the Atari utility unchanged.
+
+## Fresh installation
+
+[Disk image](firmware/0.8.5/PICOHD.zip) · [Pico 2 W BOOTSEL firmware](firmware/0.8.5/atari_sio_updater.uf2) · [Checksums](firmware/0.8.5/SHA256SUMS.txt)
 
 1. Back up the entire SD card. Replacing PICOHD.IMG resets **all four drives**.
 2. With power off, put the extracted PICOHD.IMG in the SD root. Preserve your other SD files. An older image can still run the removed command.
 3. With the Atari off and the Pico disconnected from the circuit supplies, use USB BOOTSEL to install the UF2. Use only one update method.
-4. Start the Pico first. Check VGA for version 0.8.4 and SD mounted. Cold boot the Atari with OPTION held. Check the BW-DOS prompt and try `DIR D1:` and `DIR D2:`. VGA should continue counting valid frames.
+4. Start the Pico first. Check VGA for version 0.8.5 and SD mounted. Cold boot the Atari with OPTION held. Check the BW-DOS prompt and try `DIR D1:` and `DIR D2:`. VGA should continue counting valid frames.
 
 ## Before connecting the Atari
 
@@ -119,13 +135,13 @@ Further reading supplied for the project includes [MIDICar](https://github.com/G
 [Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
 [BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
 
-## VGA boot diagnostics · 0.8.4 experimental · 28 December 2026
+## VGA boot diagnostics · 0.8.5 experimental · 28 December 2026
 
-[BOOTSEL UF2](firmware/0.8.4/atari_sio_updater.uf2) · [Trial update](firmware/0.8.4/ATARISIO.UPD) · [SIO connections](docs/SIO.md) · [VGA connections](docs/VGA.md)
+[BOOTSEL UF2](firmware/0.8.5/atari_sio_updater.uf2) · [Trial update](firmware/0.8.5/ATARISIO.UPD) · [SIO connections](docs/SIO.md) · [VGA connections](docs/VGA.md)
 
 The screen uses the WaveBars palette and wiring with the DIN firmware's DMA video driver. VALID FRAMES counts checksum-valid SIO commands in hexadecimal. The last device and command start as dashes. Disk traffic alone leaves this screen active. There is no timer. Only a dedicated VGA request takes over.
 
-Integrated hardware testing of 0.8.4 is pending.
+Integrated hardware testing of 0.8.5 is pending.
 
 The DIN VGA8 firmware starts the monitor before mounting the SD card. It shows
 the firmware version, release date, experimental status and storage result
