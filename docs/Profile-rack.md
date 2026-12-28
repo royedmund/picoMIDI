@@ -1,6 +1,6 @@
 # Profile rack inside VGAGM
 
-For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.4/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
+For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.5/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
 
 Launch VGAGM and press A for this interface. Launching VGAMULTI directly opens the classic browser.
 

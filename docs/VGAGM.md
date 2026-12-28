@@ -1,4 +1,4 @@
-# VGAGM 0.9.4 • Atari browser and visualiser
+# VGAGM 0.9.5 • Atari browser and visualiser
 [VGAMULTI routing guide](VGAMULTI.md) · [Atari screen preview](Atari-views.png)
 
 
@@ -15,12 +15,12 @@ Use one instrument on DIN OUT 1. The Atari is the keyboard and primary screen. V
 
 ## Install
 
-1. Back up your card. Copy the new VGAGM.COM into D2:>MUSIC with the image manager on a copy of your image, or use the supplied clean PICOHD.IMG on a spare card. The clean image replaces all four drives. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
+1. Back up your card. Use the matched 0.9.5 disk on a spare card. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
 2. Install the matching Pico 2 W UF2 by USB BOOTSEL with other supplies disconnected. The alternative ATARISIO.UPD is for an already provisioned A/B system only. Do not repartition to try this player. Firmware alone does not install the Atari client.
 3. With equipment off, connect picoMIDI OUT 1 to GAIA MIDI IN and GAIA MIDI OUT to picoMIDI IN. Use DIN, leave OUT 2 unused and turn GAIA Soft Thru off. Listen at the GAIA headphone or audio output. Start at low volume.
-4. Turn the GAIA on first. Start the Pico, then boot BW-DOS with OPTION. Run D2:>MUSIC>VGAGM.COM.  The older PICOMIDI utility stays separate.
+4. Turn the GAIA on first. Start the Pico, then boot BW-DOS with OPTION. Run D2:>MUSIC>VGAGM.COM.
 5. Look for ROLAND GAIA SH-01, AUTO and the hexadecimal ID. Press S to retry or G to choose the GAIA manually. D selects generic GM. Press R to request the synth channel. If unanswered, use H to match the GAIA RX/TX setting. W saves it.
-6. With GAIA RX/TX set to 1, highlight CHECK.MID. Return plays six notes on channels 2, 3, 4, 5 and 10. Try RIDGE.MID next. Neither file sends a reset. If needed, Y explicitly sends the selected profile command. The supplied GAIA profile sends GM2 System On, which can change the sound setup. Save your work on the synth first.
+6. Select a known file from your card and press Return. If needed, Y explicitly sends the selected profile command. The supplied GAIA profile sends GM2 System On, which can change the sound setup. Save your work on the synth first.
 7. With playback stopped, use K then M to mute input 2. Press W, exit and relaunch. Check that channel 2 is still muted, then unmute and save. If you hear the drums but no melody, check the displayed routes and the synth channel.
 
 ## Controls

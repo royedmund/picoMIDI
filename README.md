@@ -1,99 +1,51 @@
-# picoMIDI 0.9.4 · DIN release
+# picoMIDI 0.9.5 · Atari XE and XEGS
 
-[Start here · parts, wiring and setup](docs/Build-guide.md) · [Four printable schematics](docs/Bench-wiring.pdf) · [PICOUPD instructions](firmware/0.9.4/PICOUPD.md) · [Updater kit](firmware/0.9.4/PICOUPD-0.9.4.zip)
+[Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Build results](https://github.com/royedmund/picoMIDI/actions/runs/52251912723)
 
-[Player firmware](firmware/0.9.4/atari_sio_updater.uf2) · [Existing disk update](firmware/0.9.4/D2-DIN.zip) · [Fresh disk](firmware/0.9.4/PICOHD.zip) · [Checksums](firmware/0.9.4/SHA256SUMS.txt) · [Audit](docs/DIN-release.md)
+The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
-The Atari sends commands over SIO. The Pico 2 W runs MIDI IN and OUT 1 through UART1 at 31,250 baud. OUT 2 is optional THRU. No device enumeration is required. DIN ready means the worker is available. It cannot confirm a connected or audible instrument.
+## Install the matched release
 
-## Update an existing 0.9.3 system
-
-1. Back up the card and work on an offline copy of PICOHD.IMG. Import the contents of D2-DIN.zip into the matching D2 folders with the image manager. Include TOOLS>PICOBUS.COM because the status response changed. Keep /MIDI, /PROFILES and your own data. For a new card use the complete image instead. It replaces all four drives.
-2. With external supplies disconnected and J16 open, use BOOTSEL to install the player firmware. The separate midi_out_test.uf2 is only for isolated testing and replaces the player. ATARISIO.UPD is only for provisioned A/B systems.
-3. Check 0.9.4 on VGA and boot BW-DOS. Run VGAGM, press C for the [SC-55](docs/SC55.md), then T for test notes. Verify a song, stop it and check MIDI IN with a controller.
-
-## Choose a player
-
-| Program | Displays and routing |
+| File | Use |
 |---|---|
-| [VGAMULTI](docs/VGAMULTI.md) | Original VGA browser and Atari meters. Intended for the shared rack. Launch may disable SC-55 parts 1 and 10. |
-| [VGAGM](docs/VGAGM.md) | Atari browser with Tab for meters and VGA profile controls. A opens the [profile rack](docs/Profile-rack.md). |
-| PICOMIDI | Atari controls and SD profiles |
-| DINLINK | Toggle optional THRU |
+| [PICOHD.zip](firmware/0.9.5/PICOHD.zip) | Extract PICOHD.IMG to a spare FAT32 card. Replacing a working image overwrites all four drives |
+| [atari_sio_updater.uf2](firmware/0.9.5/atari_sio_updater.uf2) | Pico 2 W BOOTSEL install |
+| [PICOUPD-0.9.5.zip](firmware/0.9.5/PICOUPD-0.9.5.zip) | Alternative for a provisioned A/B system. Follow the [preflight instructions](firmware/0.9.5/PICOUPD.md) |
+| [SDK.zip](firmware/0.9.5/SDK.zip) | ca65 macros, BASIC library, source, examples and ATASCII listings |
+| [Manifest](firmware/0.9.5/MANIFEST.json) · [Checksums](firmware/0.9.5/SHA256SUMS.txt) | Verify the image and downloaded files |
 
-The Atari is the primary display for BW-DOS, keyboard input and Atari graphics. VGA is an independent secondary display. The Pico reads Standard MIDI Files
-from SD, schedules events and drives DIN MIDI.
-The portable [routing engine](player/engine.c) and [instrument profiles](profiles)
-are independent of the Atari SIO and VGA code.
-
-[Board manual](docs/picoMIDI_manual-2.pdf) · [Builds](https://github.com/royedmund/picoMIDI/actions/workflows/din.yml) · [Adding instruments](docs/profiles.md)
-
-[SIO bench log · 28 December 2026](docs/SIO-bench-2026-12-28.md)
+Back up the whole card first. Keep the physical MIDI, TUTOR and PROFILES directories and private WIFI.CFG. Updating firmware does not replace Atari programs. Use the 0.9.5 firmware with the new VGAGM, VT200 and MANDEL clients. The [previous 0.9.4 release](firmware/0.9.4) remains available for rollback.
 
 ## Before connecting the Atari
 
-**Move all three MIDI jumpers with power disconnected.** The factory positions
-overlap SIO. See page 3 of the board manual. These settings apply to the DIN
-firmware only. The [standalone test](docs/OUT1-test.md) now uses GP4. The
-old factory-jumper UF2 conflicts with SIO.
+With all power removed, set **IN RX 05, OUT 1 TX 04, OUT 2 TX 08**. Leave the J16 override open and external power inputs disconnected for USB power. The default MIDI selectors conflict with SIO. Power the Pico and buffer first. Turn off the Atari first.
 
-| Function | GPIO | Details |
-|---|---|---|
-| SIO | 0 TX, 1 RX, 2 COMMAND | UART0, 19,200 baud, [protected interface and first test](docs/SIO.md) |
-| MIDI OUT 1 | 4 | UART1 TX, 31,250 baud |
-| MIDI IN | 5 | UART1 RX through onboard optocoupler |
-| MIDI OUT 2 | 8 | Optional PIO THRU from IN, off at boot |
-| VGA8 | 10, 11, 12, 14, 15 | [Waveshare VGA_R2, VGA_G2, VGA_B2, VGAVS, VGAHS](docs/VGA.md) |
-| SD | 16, 17, 18, 19 | SPI0 MISO, CS, SCK, MOSI |
+[Printable wiring sheets](docs/Bench-wiring.pdf) · [Midimuso manual](docs/picoMIDI_manual-2.pdf) · [SIO](docs/SIO.md) · [VGA header](docs/VGA.md)
 
-Use the [wiring sheets](docs/Build-guide.md) for all four interfaces. Check continuity before power-up. Avoid returning THRU to IN.
-
-### Disk and display
-
-D1 SYSTEM stays read-only during normal service. D2 DEV retains TOOLS,
-MUSIC and COMMS. D3 MUSIC and D4 WORK retain their original geometry.
-The FAT /MIDI directory is separate from D3. Two additional utilities are listed below.
-
-| Application | Purpose |
+| Interface | Pico assignment |
 |---|---|
-| D2:>MUSIC>PICOMIDI.COM | Scan, profiles, live routing and SD playback |
-| D2:>COMMS>DINLINK.COM | Toggle OUT 2 THRU and report its state |
+| SIO | GP0 TX, GP1 RX, GP2 COMMAND at 19,200 baud |
+| MIDI | GP4 TX and GP5 RX at 31,250 baud. GP8 optional THRU |
+| VGA | GP10 red, GP11 green, GP12 blue, GP14 VS, GP15 HS |
+| SPI0 SD | GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI |
 
-BW-DOS starts without a resident editor hook. The former $79 screen transfer
-command has been removed. PICOMIDI reads its controls over SIO and draws
-them on the Atari. Dedicated VGA applications can take over the secondary
-display. The Wi-Fi service and MIDI player use the existing exclusive
-ownership model. Finish transfers before starting playback.
+The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.5. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
 
-### Rebuilding
+## Use the system
 
-The Windows wrapper runs WSL. Use the [existing WSL prerequisites](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/build-wsl.md)
-including py65 1.2.0 in ~/xegs-venv, plus the cc65 package. Run in PowerShell
-from your checkout on D:.
+- **MUSIC** — [VGAGM](docs/VGAGM.md) opens the Atari file browser. Tab switches to meters. C selects the [SC-55](docs/SC55.md), T tests DIN and A opens the [profile rack](docs/Profile-rack.md). [VGAMULTI](docs/VGAMULTI.md) retains the classic VGA browser and Atari meters. Use VGAGM on a solo SC-55 because VGAMULTI can disable parts 1 and 10. [Instrument profiles](profiles) · [DIN troubleshooting](docs/DIN-test.md)
+- **TOOLS** — WIFISYNC, PICOUPD, file transfer, Wi-Fi setup and status. Exit transfer mode before using MIDI or a terminal.
+- **COMMS** — TELNET for Atari-only 40 columns. ANSI80, TERM80 and VT200 for VGA. See the [terminal compatibility limits](docs/Distribution.md#terminals).
+- **VGA** — BOXES, VGA8DIAG and [BASIC graphics examples](sdk/README.md). Launch BASIC ON then CAR at BW-DOS.
+
+## Build and verify
+
+Use [the PowerShell and WSL instructions](docs/Build-guide.md#windows-and-local-rebuild). With prerequisites installed, run from the repository root.
 
 ```powershell
-git pull --ff-only; if ($LASTEXITCODE -eq 0) { .\Build-PicoMIDI.ps1 }
+powershell.exe -NoProfile -ExecutionPolicy Bypass -File .\Build-PicoMIDI.ps1
 ```
 
-The build uses D:\Downloads\picoMIDI-builds for disposable source and
-timestamped image and firmware releases. It downloads a pinned revision of
-[the BW-DOS platform](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd)
-and applies [the integration](tools/overlay.py) to that private copy. This
-keeps the original repositories untouched. Top-level CMake still builds the
-standalone test. Run `bash tests/run.sh` for portable tests.
+The [build](build.sh) fetches a [pinned BW-DOS platform](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd) into a temporary checkout, applies the DIN integration, compiles the SDK example and rebuilds the volumes using [the distribution list](tools/edition.py). Direct top-level CMake builds only a test. Software verification covers disk structure, the SDK bridge, terminal controls, MIDI routing and graphics. [Physical acceptance checks](docs/Distribution.md#acceptance-checks) remain outstanding.
 
-### Scope and credits
-
-The DIN player is a new client based on the routing ideas in
-[VGAMULTI](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA)
-and [Atari XE MIDI Player](https://github.com/royedmund/Atari-XE-Midi-Player).
-Legacy utilities use the same DIN connection. Their
-automatic SysEx setup is outside the new profile system.
-Full DIN hardware verification is pending. Check SIO, SD, VGA, Wi-Fi and MIDI individually
-before relying on this build.
-
-Further reading supplied for the project includes [MIDICar](https://github.com/GSoftwareDevelopment/MIDICar-Player),
-[UMass 6502 MIDI controller](https://www.umassamherstm5.org/blog/my-circuits-and-code-project-a-6502-based-midi-controller),
-[6502.org](https://6502.org/forum/viewtopic.php?t=5415&start=45),
-[Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
-[BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
+The players build on [the original VGA applications](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA) and [Atari XE MIDI Player](https://github.com/royedmund/Atari-XE-Midi-Player).
