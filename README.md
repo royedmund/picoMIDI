@@ -1,4 +1,10 @@
 # picoMIDI • Atari XE / XEGS
+**0.9.2 bench build** · [BOOTSEL UF2](firmware/0.9.2/atari_sio_updater.uf2) · [Atari controls](docs/VGAGM.md) · [VGAMULTI guide](docs/VGAMULTI.md) · [DIN test](docs/DIN-test.md)
+
+On 0.9.0 keep the current disk image. After installing the UF2 run VGAGM and press A once idle to enter VGAMULTI. Tab switches between browser and visualiser. For direct launch replace the older VGAMULTI.COM in D2:>MUSIC with [this client](firmware/0.9.2/VGAMULTI.COM). [Clean image for a spare card](firmware/0.9.2/PICOHD.zip) replaces all four drives.
+
+![Atari views rendered with simulated data](docs/Atari-views.png)
+
 **0.9.0 experimental • VGAGM** · [GAIA setup and controls](docs/VGAGM.md) · [0.8.5 milestone](https://github.com/royedmund/picoMIDI/tree/milestone/0.8.5)
 
 [First test kit](firmware/0.9.0/GAIA090.zip) · [BOOTSEL UF2](firmware/0.9.0/atari_sio_updater.uf2) · [Atari client](firmware/0.9.0/VGAGM.COM) · [Clean image](firmware/0.9.0/PICOHD.zip) · [A/B package](firmware/0.9.0/ATARISIO.UPD)
