@@ -13,6 +13,12 @@ if sys.argv[1]=='firmware':
     subprocess.run([sys.executable,home/'tools/generate.py',fw/'catalog.h'],check=True)
     edit(fw/'CMakeLists.txt','    native_usb/usb_hcd.c native_usb/midi_desc.c native_usb/otg_midi.c)',
          '    din.c)\n  pico_generate_pio_header(atari_sio_updater ${CMAKE_CURRENT_LIST_DIR}/thru.pio)')
+    update=fw/'fw_update.c'
+    edit(update,'static bool select_target(void) {','static bool check_target(uint32_t *result) {')
+    edit(update,'    target=start; return true;', '    *result=start; return true;')
+    edit(update,'static void reject(unsigned e)', '''static bool select_target(void){return check_target(&target);}
+#include "slots.inc"
+static void reject(unsigned e)''')
     main=fw/'sio_update_main.c'
     edit(main,'int main(void)', '#include "din.h"\nint main(void)')
     edit(main,'    uart_init(PORT, 19200);','    din_boot();\n    din_init();\n    uart_init(PORT, 19200);')
@@ -28,7 +34,7 @@ void sio_disk_mount(void){
         return;
     }''')
     edit(main,'fw_boot_accept(sio_disk_mounted()||sio_disk_patch_fault());',
-         'fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));')
+         'fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));\n    din_check_slots();')
     edit(main,'            mp_service();','            din_poll();\n            mp_service();')
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
@@ -45,27 +51,43 @@ void sio_disk_mount(void){
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
+    subprocess.run([sys.executable,'PICO/tools/build_picoupd.py',out/'PICOUPD.COM'],check=True)
     for name,folder in [('PICOMIDI','MUSIC'),('DINLINK','COMMS')]:
         src=home/'atari'/name
         obj=out/(name+'.o')
         subprocess.run(['ca65',str(src)+'.s','-o',obj],check=True)
         subprocess.run(['ld65','-t','none','-o',out/(name+'.COM'),obj],check=True)
         obj.unlink()
-    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('MUSIC','PICOMIDI.COM'),('COMMS','DINLINK.COM')]:
+    edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('COMMS','DINLINK.COM')]:
             data=(Path(__import__('os').environ['DIN_OUT'])/name).read_bytes()
             hd.xex(data)
-            writer.add([folder],name,data)
+            writer.add([folder],name,data,overwrite=name=='PICOUPD.COM')
             expected[folder,name]=hd.sha(data)
         parts[1] = hd.apply""")
 else:
+    client='PICO/tools/build_picoupd.py'
+    edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.4'")
+    edit(client,'diag(BUF+6,28); E(0x60)', '''diag(BUF+6,28)
+    A(0xad,0x303); I(0xc9,1); far(0xd0,'bad_link')
+    for number,reason in enumerate((
+        'UPDATE FILE MISSING OR UNREADABLE','INVALID UPDATE PACKAGE',
+        'SAME OR OLDER VERSION','CHECKSUM MISMATCH',
+        'NO SAFE A/B FLASH TARGET','SECOND CORE NOT READY',
+        'FLASH WRITE FAILED','FLASH VERIFY FAILED',
+        'FLASH UPDATES DISABLED','BOOT CHECK FAILED'),1):
+        A(0xad,BUF+6); I(0xc9,number); far(0xd0,'skip_reason'+str(number))
+        text(15,2,reason.ljust(36)); E(0x60)
+        L('skip_reason'+str(number))
+    text(15,2,'CHECK STATUS AND UPDATE SETTINGS    '); E(0x60)
+    L('bad_link'); text(15,2,'SIO COMMUNICATION FAILED            '); E(0x60)''')
     script='Build-XEGS.sh'
     edit(script,'    firmware Standard','    : # only the DIN VGA8 target')
     edit(script,'    git apply "$vga/firmware.patch"','    git apply "$vga/firmware.patch"\n    python3 "$DIN_HOME/tools/overlay.py" firmware')
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
-    edit(script,'==18','==20')
-    edit(script,'18 applications','20 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=4')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x04\x01')
+    edit(script,'==18','==21')
+    edit(script,'18 applications','21 applications')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=53','-DATARI_FW_MINOR=8 -DATARI_FW_PATCH=5')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x08\x05\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     hook='assert hashlib.sha256(data[48:]).digest()==data[16:48]\nPY'

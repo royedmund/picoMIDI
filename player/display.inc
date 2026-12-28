@@ -57,3 +57,11 @@ void din_boot_frame(uint8_t device,uint8_t command){
     boot_hex(61,device,2);
     boot_hex(66,command,2);
 }
+void din_slots(int slot,const char *status){
+    if(din_owner!=DIN_BOOT)return;
+    line(21,7,slot==0?"      FLASH         Active A":
+              slot==1?"      FLASH         Active B":"      FLASH         No confirmed slot",false);
+    line(23,6,"      PICOUPD",false);
+    for(unsigned i=0;i<60 && status[i];i++)
+        cell(23,20+i,status[i]-32,status[0]=='R'?2:3);
+}
