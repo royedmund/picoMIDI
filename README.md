@@ -1,4 +1,6 @@
-# picoMIDI 0.9.4 · DIN release candidate
+# picoMIDI 0.9.4 · DIN release
+
+[Start here · parts, wiring and setup](docs/Build-guide.md) · [Four printable schematics](docs/Bench-wiring.pdf) · [PICOUPD instructions](firmware/0.9.4/PICOUPD.md) · [Updater kit](firmware/0.9.4/PICOUPD-0.9.4.zip)
 
 [Player firmware](firmware/0.9.4/atari_sio_updater.uf2) · [Existing disk update](firmware/0.9.4/D2-DIN.zip) · [Fresh disk](firmware/0.9.4/PICOHD.zip) · [Checksums](firmware/0.9.4/SHA256SUMS.txt) · [Audit](docs/DIN-release.md)
 
@@ -44,11 +46,7 @@ old factory-jumper UF2 conflicts with SIO.
 | VGA8 | 10, 11, 12, 14, 15 | [Waveshare VGA_R2, VGA_G2, VGA_B2, VGAVS, VGAHS](docs/VGA.md) |
 | SD | 16, 17, 18, 19 | SPI0 MISO, CS, SCK, MOSI |
 
-See [SIO wiring](docs/SIO.md), keep the [SD interface](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/docs/hardware-wiring.md)
-and use the [six-wire VGA pinout tested with WaveBars](docs/VGA.md).
-Check breakout access and continuity on the assembled board. No direct Atari
-5 V signals to Pico GPIO. OUT 2 follows incoming data only when enabled.
-Avoid returning THRU to IN.
+Use the [wiring sheets](docs/Build-guide.md) for all four interfaces. Check continuity before power-up. Avoid returning THRU to IN.
 
 ### Disk and display
 

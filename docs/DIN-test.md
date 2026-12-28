@@ -1,8 +1,8 @@
 # VGAGM 0.9.4 • DIN bench test
 
-The new firmware works with the existing VGAGM client. Use the existing 0.9.0 VGAGM.COM and PICOHD.IMG. Keep the Atari SIO jumpers and VGA wiring unchanged.
+Use the matching [0.9.4 image and player](Build-guide.md). Check the DIN jumper settings before applying power.
 
-1. With external supplies disconnected and USB power override J16 open, install [the diagnostic UF2](../firmware/0.9.4/atari_sio_updater.uf2) by USB BOOTSEL. Check v0.9.4 on VGA. The [board manual](picoMIDI_manual-2.pdf) shows the 4050, output current loop and optocoupler pull-up on VBUS. Use USB only for the Pico board during this test. Never bridge USB to an external supply.
+1. With external supplies disconnected and USB power override J16 open, install [the player UF2](../firmware/0.9.4/atari_sio_updater.uf2) by USB BOOTSEL. Check v0.9.4 on VGA. The [board manual](picoMIDI_manual-2.pdf) shows the 4050, output current loop and optocoupler pull-up on VBUS. Use USB only for the Pico board during this test. Never bridge USB to an external supply.
 2. Use OUT 1 (TX 04) to GAIA MIDI IN and GAIA MIDI OUT to IN (RX 05). Leave OUT 2 (TX 08) and THRU unused. Disable GAIA Soft Thru. Listen directly at the GAIA at low volume. Check that a local key sounds.
 3. Run D2:>MUSIC>VGAGM.COM. Wait for IDLE. Press T once. This sends middle C on channel 1, middle C on 2 and note 36 on 10 at velocity 72, each for half a second. It ignores mutes, profiles and song files. X cancels. No patch change or reset is sent.
 4. Play a few separate keys on the GAIA. Watch the yellow DIN line. Press S once and wait for IDLE. Take a photo of VGA.

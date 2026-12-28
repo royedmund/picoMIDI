@@ -4,15 +4,15 @@ For Atari XL/XE/XEGS **13-pin SIO** only. Stop if the computer is an Altair, an 
 
 The DIN firmware uses UART0 at 19,200 baud, 8N1, with active-low COMMAND on GP2. Keep [VGA](VGA.md) unchanged. On the Midimuso carrier, move **MIDI OUT 1 to GP4, MIDI IN to GP5 and MIDI OUT 2 to GP8** with all power off before connecting SIO. The factory GP0 and GP1 selections conflict with SIO. No MIDI cable is needed for that conflict.
 
-[28 December bench log](SIO-bench-2026-12-28.md) covers the actual 1 kΩ wiring and pending transmitter test.
+[28 December bench log](SIO-bench-2026-12-28.md) covers the actual 1 kΩ wiring during early testing.
 
 ## One-chip bench circuit for the Pico 2 W
 
-[Printable A4 wiring sheet](SIO-1K5.pdf) · [Vector schematic](SIO-1K5.svg)
+[Printable sheet 4](Bench-wiring.pdf#page=4) · [Complete build](Build-guide.md)
 
-![74HCT244N with one 4K7 and two 1K5 resistors](SIO-1K5.png)
+![One 74HCT244N, reset pull-up and two 1 kΩ receive resistors](Wiring-4.png)
 
-This untested bench variant uses the same U1 pin table below. Omit U2 entirely. Connect GP0 directly to U1 pin 1. Fit R1 (4K7) between that junction and Pico 3V3 OUT. Connect SIO 5 through R2 (1K5) to GP1, and SIO 7 through R3 (1K5) to GP2. Keep GP1 and GP2 as inputs. Use a common ground, and leave SIO 10 open.
+Use the U1 table below. Connect SIO 6 to Pico ground (3). Fit **1 kΩ** from SIO 5 to GP1 and **1 kΩ** from SIO 7 to GP2. No divider legs. Keep GP1 and GP2 as inputs. Omit U2. Fit the recommended 4.7 kΩ from U1 pin 1 to 3V3 to hold the transmitter released during reset. Remove temporary test pull-ups on SIO 3 and 5 before connecting the Atari. The [early 1.5 kΩ sheet](SIO-1K5.pdf) is historical.
 
 **Power order matters.** The two series resistors limit current and do not shift the logic level. This relies on the [RP2350 powered fault-tolerant inputs](https://datasheets.raspberrypi.com/rp2350/rp2350-datasheet.pdf) with 3.3 V I/O power and nominal 5 V SIO signals. Do not use with an RP2040. Wire with both systems off. Power the Pico and local buffer together first, then power the Atari. Turn off the Atari before removing USB or buffer power. If power can drop independently, use the protected receive option below.
 
@@ -36,7 +36,7 @@ U1 drives DATA IN low or releases it to the Atari pull-up. GP0 drives the active
 | 4, 6, 8, 11, 13, 15, 17 | GND |
 | 3, 5, 7, 9, 12, 14, 16 | Open |
 
-Keep the buffer and Pico powered together and establish idle high before powering the Atari. Power off the Atari first. The HCT stage lacks the LVC part's partial-power-down guarantee. Retain separate protected receive channels for SIO 5 and 7.
+Keep the buffer and Pico powered together and establish idle high before powering the Atari. Power off the Atari first. The HCT stage lacks the LVC part's partial-power-down guarantee. For the protected variant only, replace R2 and R3 with the channels below.
 
 ### Receive protection
 
@@ -52,7 +52,7 @@ U2 pin 5 to Pico 3V3 OUT (36), pin 2 to common ground. Fit a 100 nF capacitor ac
 ## First test without an SD card
 
 1. Flash the DIN boot UF2 using BOOTSEL. The firmware screen should show the version, colour strip, storage result and zero valid frames.
-2. Disconnect power before wiring. For a receive-only test connect ground, SIO 5 and SIO 7 through the buffer. Leave SIO 3 disconnected. Power the Pico first, then boot the Atari with no other disk emulator attached.
+2. Disconnect power before wiring. For a receive-only test connect ground, SIO 5 and SIO 7 via the selected receive circuit. Leave SIO 3 disconnected. Power the Pico first, then boot the Atari with no other disk emulator attached.
 3. Watch VALID FRAMES. It increments on each five-byte SIO command with a valid checksum. The last device and command are hexadecimal. A D1 read is 31 / 52. Repeated attempts and boot failure are expected without a return line or disk. This proves reception only.
 4. Power down. Add SIO 3 through the open-drain stage and install the prepared SD card with PICOHD.IMG. Booting BW-DOS tests replies. The Atari should reach the DOS prompt while VGA continues to show diagnostics.
 

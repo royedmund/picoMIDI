@@ -1,5 +1,6 @@
 # Simple VGA interface · Pico 2 W and Waveshare VGA PS2 Board
 
+[Complete build guide](Build-guide.md) · [Wiring sheet 2](Bench-wiring.pdf#page=2)
 Use this six-wire RGB111 pinout for picoMIDI. The pin numbers in the last column are on the Waveshare **20-pin header**, separate from the monitor socket. Match the printed labels with power disconnected.
 
 | Signal | Pico GPIO | Pico physical pin | Waveshare label | Header pin |

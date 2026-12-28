@@ -2,14 +2,14 @@
 
 ## Update the existing Windows checkout
 
-Use Windows PowerShell 5.1. Run each line separately and stop on errors. Keep local work committed or backed up before changing branches. If the first command lists any changes, stop and save them first.
+Use Windows PowerShell 5.1. Run each line separately and stop on errors. Keep local work committed or backed up before changing branches. If git status lists any changes, stop and save them first.
 
 ```powershell
 Set-Location -LiteralPath 'D:\Downloads\picoMIDI' -ErrorAction Stop
 git status --short
 git fetch origin
-git switch bench/0.9.4
-git pull --ff-only origin bench/0.9.4
+git switch main
+git pull --ff-only origin main
 Get-FileHash .\firmware\0.9.4\ATARISIO.UPD -Algorithm SHA256
 ```
 
