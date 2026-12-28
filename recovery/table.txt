@@ -1,0 +1,36 @@
+File table.bin:
+
+Program Information
+ partition table:       non-singleton
+ un-partitioned space:  S(rw) NSBOOT(rw) NS(rw), uf2 { 'absolute' }
+ partition 0 (A):       00010000->00110000 S(rw) NSBOOT(rw) NS(rw),
+                        id=0000000000000000, "Atari A", uf2 { 'rp2350-arm-s' },
+                        arm_boot 1, riscv_boot 1
+ partition 1 (B w/ 0):  00110000->00210000 S(rw) NSBOOT(rw) NS(rw),
+                        id=0000000000000000, "Atari B", uf2 { 'rp2350-arm-s' },
+                        arm_boot 1, riscv_boot 1
+ version:               1.0
+ hash:                  verified
+
+Fixed Pin Information
+ none
+
+Build Information
+ none
+
+Metadata Block 1
+ address:               0x10000000
+ next block address:    0x10000000
+ block type:            partition table
+ partition table:       non-singleton
+ un-partitioned space:  S(rw) NSBOOT(rw) NS(rw), uf2 { 'absolute' }
+ partition 0 (A):       00010000->00110000 S(rw) NSBOOT(rw) NS(rw),
+                        id=0000000000000000, "Atari A", uf2 { 'rp2350-arm-s' },
+                        arm_boot 1, riscv_boot 1
+ partition 1 (B w/ 0):  00110000->00210000 S(rw) NSBOOT(rw) NS(rw),
+                        id=0000000000000000, "Atari B", uf2 { 'rp2350-arm-s' },
+                        arm_boot 1, riscv_boot 1
+ version:               1.0
+ load map entry 0:      Load 0x10000000->0x10000000
+ hash:                  verified
+ hash value:            0D22675E41BDAA1FBDC66077FB4C2549F1174AC76051EDF320A9D86D48F7BC3E
