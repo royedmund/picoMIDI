@@ -19,6 +19,8 @@ if sys.argv[1]=='firmware':
     edit(update,'static void reject(unsigned e)', '''static bool select_target(void){return check_target(&target);}
 #include "slots.inc"
 static void reject(unsigned e)''')
+    edit(update,'    r[14]=ATARI_UPDATE_FLASH?1:0;', '''    r[14]=ATARI_UPDATE_FLASH?1:0;
+    r[15]=(din_boot_status()<<4)|slot_status;''')
     main=fw/'sio_update_main.c'
     edit(main,'int main(void)', '#include "din.h"\nint main(void)')
     edit(main,'    uart_init(PORT, 19200);','    din_boot();\n    din_init();\n    uart_init(PORT, 19200);')
@@ -34,7 +36,7 @@ void sio_disk_mount(void){
         return;
     }''')
     edit(main,'fw_boot_accept(sio_disk_mounted()||sio_disk_patch_fault());',
-         'fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));\n    din_check_slots();')
+         'din_boot_check();\n    fw_boot_accept(din_storage(sio_disk_mounted(),sio_disk_patch_fault(),din_media_unavailable()));\n    din_check_slots();')
     edit(main,'            mp_service();','            din_poll();\n            mp_service();')
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
@@ -48,6 +50,13 @@ void sio_disk_mount(void){
     edit(video,'bool vga_start(unsigned cmd){','bool vga_start(unsigned cmd){\n    din_release();')
     for target in (video,fw/'wifi/player.inc'):
         edit(target,'0.7.43"', '" DIN_VERSION')
+    edit(video,'unsigned vga_failure(void){','''static bool scan_running(void){
+    if(!active)return false;
+    uint32_t a=dma_hw->ch[ch[0]].read_addr,b=dma_hw->ch[ch[2]].read_addr;
+    sleep_ms(3);
+    return dma_hw->ch[ch[0]].read_addr!=a && dma_hw->ch[ch[2]].read_addr!=b;
+}
+unsigned vga_failure(void){''')
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
     from serial_stage import convert
     convert(fw)
@@ -91,7 +100,19 @@ elif sys.argv[1]=='image':
 else:
     shutil.copyfile(home/'tools/serial_stage.py','serial_stage.py')
     client='PICO/tools/build_picoupd.py'
-    edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.4'")
+    edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.5'")
+    edit(client,'    version(BUF+8,4); version(BUF+11,5)', '''    version(BUF+8,4); version(BUF+11,5)
+    # Boot snapshots only. No added SIO operations or changes to write checks.
+    for row,mask,values in (
+        (3,240,('STARTED','RETRIED OK','GPIO BUSY','CLOCK LOW','DMA BUSY','PIO BUSY','SCAN STALLED')),
+        (6,15,('NO BOOT INFO','OUTSIDE A/B','DISABLED','PAIR MISSING',
+               'BOOT FAILED','TARGET FAILED','A -> B READY','B -> A READY'))):
+        for number,value in enumerate(values,1):
+            label='boot%d_%d'%(row,number)
+            A(0xad,BUF+15); I(0x29,mask); I(0xc9,number*16 if row==3 else number)
+            far(0xd0,label)
+            text(row,2,('VGA BOOT       ' if row==3 else 'FLASH AT BOOT  ')+value)
+            L(label)''')
     edit(client,'diag(BUF+6,28); E(0x60)', '''diag(BUF+6,28)
     A(0xad,0x303); I(0xc9,1); far(0xd0,'bad_link')
     for number,reason in enumerate((
@@ -111,8 +132,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=6')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x06\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=7')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x07\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')

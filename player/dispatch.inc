@@ -20,7 +20,7 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
         if(!atomic_compare_exchange_strong(&din_state,&previous,DIN_PLAYING))mp_abort();
     }
     uint8_t data[40];
-    if(gm){if(frame[2]==27){memset(data,0,40);if(previous==DIN_PLAYING)data[0]=1;else din_release();}else gm_row(frame[3]&63,data);}
+    if(gm){if(frame[2]==27){memset(data,0,40);if(previous==DIN_PLAYING)data[0]=1;else din_home();}else gm_row(frame[3]&63,data);}
     else din_row(frame[3]&127,data);
     // Bit 7 selects native screen codes only in the GM bank. Keep ESC binary.
     if(gm && (frame[3]&128) && frame[2]!=27){

@@ -13,3 +13,5 @@ cc -I"$tmp" -std=c11 -Wall -Werror -Wno-unused-function -fsanitize=undefined tes
 (cd "$tmp" && ./gm)
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/serial.c -o "$tmp/serial"
 "$tmp/serial"
+cc -std=c11 -Wall -Wextra -Werror tests/slots.c -o "$tmp/slots"
+"$tmp/slots"
