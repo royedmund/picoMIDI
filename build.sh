@@ -19,3 +19,15 @@ export_image=$(sed -n "s/^PASS image verified release //p" "$work/image.log")
 "$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/atari.py" "$export_image"
 (cd "$export_image" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
 bash Build-XEGS.sh --firmware
+
+# Generate the partition table offline with the very same SDK tool.
+ptool=$(find "$XEGS_BUILD_ROOT" -type f -name picotool -perm -111 -print -quit)
+test -n "$ptool"
+ab="$XEGS_BUILD_ROOT/ab-test/release"
+mkdir -p "$ab"
+cp PICO/firmware/atari_partitions.json "$ab/"
+cd "$ab"
+"$ptool" version
+"$ptool" partition create atari_partitions.json table.bin
+"$ptool" info -a table.bin | tee table.txt
+
