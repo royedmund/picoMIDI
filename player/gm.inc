@@ -110,7 +110,7 @@ static void choose(const U *keybytes,int len,const U *reply){
     else if(!writable||!save_setup())report("PROFILE SAVE FAILED / RAM ONLY");
     else if(!reply && generic)report("GM FALLBACK / G GAIA OR S SCAN");
     else if(!gaia && reply && !strcmp(device->name,"GENERAL MIDI"))report("UNKNOWN / GM FALLBACK OR G GAIA");
-    else report(loaded?"PROFILE RECALLED / B BROWSE":"PROFILE SAVED / B BROWSE");
+    else report(loaded?"PROFILE RECALLED":"PROFILE SAVED");
 }
 // SH-01 implementation pp. 4, 8-9. Request the entire 110-byte System block.
 // Accept only a complete DT1 reply with the selected device ID and checksum.
@@ -220,9 +220,10 @@ static void move_list(int step){
     track=(unsigned)n;
     if(track<page_start||track>=page_start+PAGE_ROWS)show_page();
     else strcpy(song,page_names[track-page_start]);
-    report(track<=folders?"RETURN OPEN FOLDER":"RETURN PLAY / X STOP");
+    report("");
 }
 static bool meters;
+static uint32_t started_ms;
 static unsigned levels[16];
 static const char *instrument(unsigned i){
     static const char *const names[]={
@@ -261,10 +262,16 @@ static void atari_view(unsigned row,U *out,const char *state){
         else snprintf(s,41," %s%.32s",child?"/MIDI/":"",location);
     }else if(row==2){
         if(meters)strcpy(s," CH  INSTRUMENT      NOTE VELOCITY");
-        else snprintf(s,41," %02u folders   %02u files    %03u/%03u%s",folders%100,(tracks-folders)%100,track%1000,tracks%1000,limited?" MAX":"");
-    }else if(row==23)strcpy(s," TAB Switch view    X Stop    ESC Exit");
-    else if(row==22)strcpy(s,meters?" J/K Select   M Mute   O Map   W Save":" -/+ Move    </> Page    BACKSPACE Up");
-    else if(row==21)strcpy(s,playing?" Playing    X stops before editing":meters?" I Original channel    T Test notes":" RETURN Open folder or play    L Root");
+        else snprintf(s,41," DIR %02u    MID %02u    ITEM %03u/%03u%s",folders%100,(tracks-folders)%100,track%1000,tracks%1000,limited?" MAX":"");
+    }else if(row==23)strcpy(s,playing?" X Stop                      ESC Exit":" T Test     S Scan           ESC Exit");
+    else if(playing&&row==22)snprintf(s,41," DIN 1  TX %u  RX %u  ERR %u",tx_count%1000000,rx_count%1000000,errors%10000);
+    else if(playing&&row==21)snprintf(s,41," %-20.20s   %s",device?device->name:"GENERAL MIDI",automatic?"AUTO":"MANUAL");
+    else if(playing&&row==20){
+        unsigned sec=(now_ms()-started_ms)/1000;
+        snprintf(s,41," %02u:%02u  %.31s",sec/60%100,sec%60,meters?"Elapsed":song);
+    }
+    else if(row==22)strcpy(s,meters?" J/K Select    M Mute    O Map":" -/+ Move    </> Page    BACKSPACE Up");
+    else if(row==21)strcpy(s,meters?" I Original route   W Save settings":" RETURN Open folder or play    L Root");
     else if(row==20)snprintf(s,41,"%.40s",message);
     else if(meters&&row<19){
         unsigned i=row-3;
@@ -282,7 +289,8 @@ static void atari_view(unsigned row,U *out,const char *state){
             highlight=track==n;
             snprintf(s,41,"%c %s %.32s",highlight?'>':' ',n<=folders?"[DIR]":"     ",page_names[i]);
         }
-    }else if(!meters&&row==18)snprintf(s,41," %s  %.32s",track&&track<=folders?"DIR":"MID",song);
+    }else if(!meters&&row==18&&tracks>PAGE_ROWS)
+        snprintf(s,41," Page %u of %u",page_start/PAGE_ROWS+1,(tracks+PAGE_ROWS-1)/PAGE_ROWS);
     memset(out,32,40);memcpy(out,s,strlen(s));
     if(highlight)invert(out);
 }
@@ -290,7 +298,7 @@ static void gm_start(void){
     awaiting=false;
     if(!mp_start()){report("LOAD FAILED / CHECK MIDI FILE");return;}
     for(int i=0;i<16;i++){peak[i]=levels[i]=0;patch[i]=0;}
-    bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
+    started_ms=now_ms();bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
 }
 void gm_control(int c,int busy){
     if(c==127||c=='V'){meters=!meters;return;}
