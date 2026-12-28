@@ -51,6 +51,13 @@ void sio_disk_mount(void){
     with (fw/'wifi/vga.c').open('a') as f: f.write('\n#include "../display.inc"\n')
     from serial_stage import convert
     convert(fw)
+    from services import extend
+    extend(fw,edit)
+    for name in ('terminal','strips'):
+        subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-fsanitize=undefined',
+                        '-I',fw/'wifi',home/'tests'/(name+'.c'),'-o',name],check=True)
+        subprocess.run(['./'+name],check=True)
+    print('PASS VT200, ANSI isolation, 40 columns, graphics strips and packed clears')
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
     subprocess.run([sys.executable,'PICO/tools/build_picoupd.py',out/'PICOUPD.COM'],check=True)
@@ -98,14 +105,17 @@ else:
         L('skip_reason'+str(number))
     text(15,2,'CHECK STATUS AND UPDATE SETTINGS    '); E(0x60)
     L('bad_link'); text(15,2,'SIO COMMUNICATION FAILED            '); E(0x60)''')
-    script='Build-XEGS.sh'
+    edit('PICO/tools/build_term80.py',"ui.title(name+'  /  VGA'", "ui.title(('VT200' if name=='TERM30' else name)+'  /  VGA'")
+    term=Path('PICO/tools/build_term80.py')
+    term.write_text(term.read_text().replace('0.7.41','0.9.5'))
+    script='Build-XEGS.sh' 
     edit(script,'    firmware Standard','    : # only the DIN VGA8 target')
     edit(script,'    git apply "$vga/firmware.patch"','    git apply "$vga/firmware.patch"\n    python3 "$DIN_HOME/tools/overlay.py" firmware')
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=4')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x04\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=5')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x05\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')

@@ -15,4 +15,7 @@ python3 "$DIN_HOME/tools/overlay.py" prepare
 bash Build-XEGS.sh --image | tee "$work/image.log"
 export_image=$(sed -n "s/^PASS image verified release //p" "$work/image.log")
 "${HOME}/xegs-venv/bin/python3" "$DIN_HOME/tests/atari.py" "$export_image"
+"$HOME/xegs-venv/bin/python3" "$DIN_HOME/tools/edition.py" "$export_image"
+"$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/atari.py" "$export_image"
+(cd "$export_image" && find . -type f ! -name SHA256SUMS -print0 | sort -z | xargs -0 sha256sum >SHA256SUMS && sha256sum --check --quiet SHA256SUMS)
 bash Build-XEGS.sh --firmware
