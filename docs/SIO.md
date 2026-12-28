@@ -54,7 +54,7 @@ U2 pin 5 to Pico 3V3 OUT (36), pin 2 to common ground. Fit a 100 nF capacitor ac
 1. Flash the DIN boot UF2 using BOOTSEL. The firmware screen should show the version, colour strip, storage result and zero valid frames.
 2. Disconnect power before wiring. For a receive-only test connect ground, SIO 5 and SIO 7 through the buffer. Leave SIO 3 disconnected. Power the Pico first, then boot the Atari with no other disk emulator attached.
 3. Watch VALID FRAMES. It increments on each five-byte SIO command with a valid checksum. The last device and command are hexadecimal. A D1 read is 31 / 52. Repeated attempts and boot failure are expected without a return line or disk. This proves reception only.
-4. Power down. Add SIO 3 through the open-drain stage and install the prepared SD card with PICOHD.IMG. Booting BW-DOS tests replies. MIRROR.COM can take over automatically when it sends its first valid row.
+4. Power down. Add SIO 3 through the open-drain stage and install the prepared SD card with PICOHD.IMG. Booting BW-DOS tests replies. The Atari should reach the DOS prompt while VGA continues to show diagnostics.
 
 ## Alternative one-chip circuit (do not combine with U1 and U2)
 

@@ -1,7 +1,7 @@
 # picoMIDI • Atari XE / XEGS
-**0.8.3 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
+**0.8.4 experimental** · BW-DOS 1.5 · Raspberry Pi Pico 2 W · Midimuso picoMIDI
 
-The 6502 runs the keyboard and display client. The Pico reads Standard MIDI Files
+The Atari is the primary display for BW-DOS, keyboard input and Atari graphics. VGA is an independent secondary display. The Pico reads Standard MIDI Files
 from SD, schedules events and drives DIN MIDI. No USB MIDI adapter is required.
 The portable [routing engine](player/engine.c) and [instrument profiles](profiles)
 are independent of the Atari SIO and VGA code.
@@ -9,6 +9,15 @@ are independent of the Atari SIO and VGA code.
 [Board manual](docs/picoMIDI_manual-2.pdf) · [Builds](https://github.com/royedmund/picoMIDI/actions/workflows/din.yml) · [Adding instruments](docs/profiles.md)
 
 [SIO bench log · 28 December 2026](docs/SIO-bench-2026-12-28.md)
+
+## Independent displays · 0.8.4
+
+[Disk image](firmware/0.8.4/PICOHD.zip) · [Pico 2 W BOOTSEL firmware](firmware/0.8.4/atari_sio_updater.uf2) · [Checksums](firmware/0.8.4/SHA256SUMS.txt)
+
+1. Back up the entire SD card. Replacing PICOHD.IMG resets **all four drives**.
+2. With power off, put the extracted PICOHD.IMG in the SD root. Preserve your other SD files. An older image can still run the removed command.
+3. With the Atari off and the Pico disconnected from the circuit supplies, use USB BOOTSEL to install the UF2. Use only one update method.
+4. Start the Pico first. Check VGA for version 0.8.4 and SD mounted. Cold boot the Atari with OPTION held. Check the BW-DOS prompt and try `DIR D1:` and `DIR D2:`. VGA should continue counting valid frames.
 
 ## Before connecting the Atari
 
@@ -48,7 +57,7 @@ Avoid returning THRU to IN.
 4. Press **B** to browse up to 64 root /MIDI entries, **P** to play or **X**
    to stop. For a controller, press **L** to route incoming channel messages.
    Use **T** for hardware-assisted THRU and **Esc** to stop and leave.
-   VGA shows the same player rows as the Atari. A full refresh takes about
+   The Atari shows the player controls. A full refresh takes about
    a second over SIO.
 
 | Key | Function |
@@ -64,23 +73,17 @@ Avoid returning THRU to IN.
 
 D1 SYSTEM stays read-only during normal service. D2 DEV retains TOOLS,
 MUSIC and COMMS. D3 MUSIC and D4 WORK retain their original geometry.
-The FAT /MIDI directory is separate from D3. The build adds three programs.
+The FAT /MIDI directory is separate from D3. The build adds two programs.
 
 | Application | Purpose |
 |---|---|
 | D2:>MUSIC>PICOMIDI.COM | Scan, profiles, live routing and SD playback |
-| D2:>TOOLS>MIRROR.COM | STARTUP.BAT installs a RAM E: input hook |
 | D2:>COMMS>DINLINK.COM | Toggle OUT 2 THRU and report its state |
 
-MIRROR hooks the editor when BW-DOS requests input. It compares 24 rows
-of 40 screen codes, sending changes and periodic full refreshes. This is a
-prompt snapshot. Typing, direct screen writes and running programs may stay
-invisible until the next E: read. Graphics modes are skipped. Inverse text
-is retained and Atari graphic symbols approximated. Native VGA has priority.
-The hook reserves memory through $29FF if MEMLO is below $2800. Programs
-that load over $2800–$29FF are incompatible while the hook is resident.
-Cold boot without MIRROR in STARTUP.BAT to disable it. The DOS binary is
-unchanged. The Wi-Fi service and MIDI player use the existing exclusive
+BW-DOS starts without a resident editor hook. The former $79 screen transfer
+command has been removed. PICOMIDI reads its controls over SIO and draws
+them on the Atari. Dedicated VGA applications can take over the secondary
+display. The Wi-Fi service and MIDI player use the existing exclusive
 ownership model. Finish transfers before starting playback.
 
 ### Rebuilding
@@ -116,15 +119,13 @@ Further reading supplied for the project includes [MIDICar](https://github.com/G
 [Modern 6502](https://www.mikekohn.net/micro/modern_6502.php) and
 [BeebMIDI](https://www.muzines.co.uk/articles/beebmidi/7896).
 
-## VGA boot diagnostics · 0.8.3 experimental · 27 December 2026
+## VGA boot diagnostics · 0.8.4 experimental · 28 December 2026
 
-[BOOTSEL UF2](firmware/0.8.3/atari_sio_updater.uf2) · [Trial update](firmware/0.8.3/ATARISIO.UPD) · [SIO connections](docs/SIO.md) · [VGA connections](docs/VGA.md)
+[BOOTSEL UF2](firmware/0.8.4/atari_sio_updater.uf2) · [Trial update](firmware/0.8.4/ATARISIO.UPD) · [SIO connections](docs/SIO.md) · [VGA connections](docs/VGA.md)
 
-![Simulated cardless boot screen with one sample SIO read](firmware/0.8.3/preview.png)
+The screen uses the WaveBars palette and wiring with the DIN firmware's DMA video driver. VALID FRAMES counts checksum-valid SIO commands in hexadecimal. The last device and command start as dashes. Disk traffic alone leaves this screen active. There is no timer. Only a dedicated VGA request takes over.
 
-The screen uses the WaveBars palette and wiring with the DIN firmware's DMA video driver. VALID FRAMES counts checksum-valid SIO commands in hexadecimal. The last device and command start as dashes. Disk traffic alone leaves this screen active. There is no timer. The first accepted mirror row, player display request or native VGA session takes over. The standard BW-DOS startup runs MIRROR.COM, so that first request can be automatic.
-
-Host tests and firmware build passed. Integrated hardware testing is pending. The picture above is a software rendering.
+Integrated hardware testing of 0.8.4 is pending.
 
 The DIN VGA8 firmware starts the monitor before mounting the SD card. It shows
 the firmware version, release date, experimental status and storage result
@@ -132,10 +133,7 @@ even without the Atari connected. The version comes from the same build
 settings as the firmware updater. The SD status reports the mount result
 only. It does not verify the contents of all four drives.
 
-The release screen remains until the first text mirror or VGA application.
-Use the existing 0.8.0 SD card and wiring. No disk replacement is needed.
-
-## Cardless VGA · 0.8.2 · 26 December 2026
+### Cardless VGA
 
 Power up with just the VGA monitor connected. The release screen is drawn
 before MIDI and SD initialisation. With no card response it stays on screen
@@ -148,4 +146,4 @@ For direct USB BOOTSEL installation use the non-trial atari_sio_updater.uf2.
 ATARISIO.UPD remains a trial build for a provisioned A/B updater. With VGA
 running, a not-ready or disk I/O error at FAT mount no longer prevents trial
 confirmation. A readable card with an invalid boot image still fails the disk
-check. The existing 0.8.0 PICOHD.IMG and VGA wiring remain unchanged.
+check. The VGA wiring remains unchanged.
