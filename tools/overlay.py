@@ -52,13 +52,12 @@ void sio_disk_mount(void){
 elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
     subprocess.run([sys.executable,'PICO/tools/build_picoupd.py',out/'PICOUPD.COM'],check=True)
-    for name,folder in [('PICOMIDI','MUSIC'),('VGAGM','MUSIC'),('VGAMULTI','MUSIC'),('DINLINK','COMMS')]:
-        src=home/'atari'/('PICOMIDI' if name in ('VGAGM','VGAMULTI') else name)
+    for name,folder in [('PICOMIDI','MUSIC'),('VGAGM','MUSIC'),('DINLINK','COMMS')]:
+        src=home/'atari'/('PICOMIDI' if name=='VGAGM' else name)
         obj=out/(name+'.o')
-        subprocess.run(['ca65',*(['-D','VGAGM=1'] if name=='VGAGM' else ['-D','VGAGM=1','-D','VGAMULTI=1'] if name=='VGAMULTI' else []),str(src)+'.s','-o',obj],check=True)
+        subprocess.run(['ca65',*(['-D','VGAGM=1'] if name=='VGAGM' else []),str(src)+'.s','-o',obj],check=True)
         subprocess.run(['ld65','-t','none','-o',out/(name+'.COM'),obj],check=True)
         obj.unlink()
-    shutil.copyfile(out/'VGAMULTI.COM',Path('PICO/experimental/VGA/clients/VGAMULTI.COM'))
     edit('package_xegs.py','        parts[1] = hd.apply',"""        for folder,name in [('TOOLS','PICOUPD.COM'),('MUSIC','PICOMIDI.COM'),('MUSIC','VGAGM.COM'),('COMMS','DINLINK.COM')]:
             data=(Path(__import__('os').environ['DIN_OUT'])/name).read_bytes()
             hd.xex(data)

@@ -55,8 +55,10 @@ cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84
 print('PASS: BW-DOS COM entry points, player and THRU')
-cpu,m=load('VGAMULTI')
-m[764]=255
-assert run(cpu,0xffff)==list(range(64,88))
-assert (release/'VGAMULTI.COM').read_bytes() != (release/'VGAGM.COM').read_bytes()
-print('PASS: VGAMULTI launcher and player SIO rows')
+# Pin the original tree-random multi client rather than the GM row protocol.
+import hashlib, json
+classic=(release/'VGAMULTI.COM').read_bytes()
+digest=hashlib.sha256(classic).hexdigest()
+assert digest=='5236792235b275b813d274f70727599865c63fc503e6d2b2e0453908df564c04'
+assert json.loads((release/'MANIFEST.json').read_text())['D2']['MUSIC>VGAMULTI.COM']==digest
+print('PASS: original VGAMULTI client and D2 manifest')

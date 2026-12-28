@@ -1,36 +1,13 @@
-# VGAMULTI on picoMIDI 0.9.2
+# Classic VGAMULTI
 
-For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.2/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
+Install [VGAMULTI.COM](../firmware/0.9.3/VGAMULTI.COM) over D2:>MUSIC>VGAMULTI.COM using your image manager on a backup copy with the image offline. Keep the current Pico firmware and other files. The [optional clean image](../firmware/0.9.3/PICOHD.zip) replaces all four drives.
 
-For direct launch, replace the legacy D2:>MUSIC>VGAMULTI.COM with [VGAMULTI.COM](../firmware/0.9.2/VGAMULTI.COM) using the image manager on a backup copy. The old client still calls the legacy interface. The optional [fresh disk](../firmware/0.9.2/PICOHD.zip) includes both launchers and replaces every drive. Keep your physical SD /MIDI and /PROFILES folders.
+Launch VGAMULTI directly. VGA shows the 14-row track browser and live routing table. Atari composite shows the 16 source-channel meters. Use minus and equals to move, P or Return to play, R for random and L for loop. In random play, changing rows starts the chosen track.
 
-## Two displays
+## Before connecting a solo module
 
-![Simulated VGAMULTI routing table](VGAMULTI.png)
+The original shared setup reserves channel 1 for the EMT-10 and 10 for RD-6. Launch can send Roland setup messages disabling SC-55 parts 1 and 10. Some songs also use part 16 for percussion. Save custom settings first. For a standalone SC-55, use VGAGM with normal part assignments. Selecting a profile does not undo changes on the module.
 
-Preview rendered from the display rows using simulated events and a substitute font.
+The new [profile rack](Profile-rack.md) remains accessible with A inside VGAGM. That shortcut opens a different interface. C selects the SC-55 there with firmware 0.9.3. Classic VGAMULTI uses C for channel navigation.
 
-The Atari starts in the [file browser](VGAGM.md). Press Return to open a folder or play a track. Tab or V toggles the 16-channel visualiser while music continues. X stops. VGA keeps the routing table, instrument names, output channels, DIN traffic and current profile visible in either view. Note velocities reflect MIDI events. They cannot confirm that the instrument produced sound.
-
-## Set up a rig while stopped
-
-| Key | Action |
-|---|---|
-| J / K | Select the previous or next source channel |
-| N | Cycle the selected source through Profile, SC-55, EMT-10, RD-6, FB-01 and GAIA. This sets its initial output channel. |
-| O / I | Change output channel or return to the original channel |
-| M | Mute or unmute the source |
-| Z | Set the three-module split, retaining mutes |
-| W | Write and read back the current multi-device setup |
-| Q | Build a shuffled queue of up to 14 files across /MIDI, including subfolders. Return plays from the selection. X stops or cancels. |
-| L | In the visualiser, toggle repeat for a track or queue. In the browser, return to the root. |
-| E | Toggle skipping failed files when a later entry exists |
-| A | Return to solo mode and rescan. Save first. |
-
-Start with **Profile** on all rows for a single GAIA. The first multi session inherits the primary profile's solo settings. A scan uses the first valid identity reply. Device ID addresses SysEx. A MIDI note selects a channel, so the connected receivers must listen on the assigned channels. Only the primary device uses the SD CFG and Y command. Additional targets use the repository's built-in module tables. Selection never sends a module reset or reconfigures hardware.
-
-Z assigns source 1 to EMT-10 on channel 1, source 10 to RD-6 on channel 10 and the rest to SC-55 on their own channels. Set the SC-55 to ignore 1 and 10 and turn off omni reception on the other modules. Use THRU or a splitter from OUT 1. OUT 2 remains the optional input THRU. All devices on this one bus hear the same bytes. SHARED CHANNEL reports duplicate software destinations. It cannot detect external receiver overlap.
-
-The EMT-10 table translates matching GM programs to its 12 voices and drops unsupported program changes. RD-6 translates supported note numbers including note-offs, drops unmapped notes and suppresses program changes. FB-01 defaults to channel 2 and expects compatible instrument settings. SC-55 and GAIA use source channels by default. Names follow program numbers and may differ from custom patches.
-
-The primary identity selects a pair of files under /PROFILES, e.g. 41/41020000.M0 and .M1 for GAIA. They keep assignments, channel maps, mutes, ID, revision, synth channel, repeat and skip. W alternates copies and verifies each write. Solo .A and .B files stay separate. Recalling another device, rescanning or leaving the mode discards unsaved edits.
+[Original player and routing reference](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/experimental/VGA)
