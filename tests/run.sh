@@ -13,3 +13,13 @@ cc -I"$tmp" -std=c11 -Wall -Werror -Wno-unused-function -fsanitize=undefined tes
 (cd "$tmp" && ./gm)
 cc -std=c11 -Wall -Wextra -Werror -fsanitize=undefined tests/serial.c -o "$tmp/serial"
 "$tmp/serial"
+cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/studio.c -o "$tmp/studio"
+"$tmp/studio"
+cc -std=c11 -Wall -Wextra -Werror -Isdk -fsanitize=undefined tests/gui.c -o "$tmp/gui"
+"$tmp/gui"
+cc -std=c11 -Wall -Wextra -Werror -pthread -Itests -Isdk -fsanitize=undefined tests/dual_core.c -o "$tmp/dual"
+timeout 20 "$tmp/dual"
+cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/beat_rd6.c -o "$tmp/beat"
+"$tmp/beat"
+cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/desktop.c -o "$tmp/desktop"
+"$tmp/desktop"

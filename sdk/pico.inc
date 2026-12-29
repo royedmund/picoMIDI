@@ -13,6 +13,12 @@ PICO_READ   = $40
 PICO_WRITE  = $80
 PICO_PANEL = $78
 PD_GM = $e1
+PD_EDITOR = $e2
+PD_BEAT = $e3
+PD_LIVE = $e4
+PD_GUI = $e5
+PD_DESK = $e6
+PD_PAD = $e7
 PD_DIN = $a1
 ; Copy the descriptor on every transaction. SIO overwrites DSTATS.
 ; The OS returns negative status on failure. CLD preserves that flag.
@@ -55,4 +61,13 @@ go:
 .endmacro
 .macro PICO_WIFI buffer,action,tag
     PICO_CALL PICO_NET,PICO_READ,buffer,48,(action+256*tag),6
+.endmacro
+; Studio PD1 call for constant arguments. Toggle phase $08 / $00 once
+; per logical request. A transport retry repeats the same phase.
+.macro PICO_STUDIO buffer,service,key,phase
+    PICO_CALL PICO_PANEL,PICO_READ,buffer,64,(key+256*(service|phase)),5
+.endmacro
+; Modal key panel. APP_ID zero releases the display. No phase bit.
+.macro PICO_PAD buffer,app
+    PICO_CALL PICO_PANEL,PICO_READ,buffer,64,(app+256*PD_PAD),3
 .endmacro

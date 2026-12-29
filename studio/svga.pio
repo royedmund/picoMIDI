@@ -1,0 +1,29 @@
+; 800x600, positive syncs, 80 MHz PIO and two cycles per pixel.
+; Output data uses 30-bit autopull. DMA still feeds 80 words per line.
+.program studio_sync
+.wrap_target
+out pins, 2 [31]
+nop [31]
+nop [15]
+out pins, 2 [30]
+set x, 6
+pulse:
+jmp x-- pulse [31]
+out pins, 2 [9]
+set x, 4
+back:
+jmp x-- back [31]
+out x, 1
+jmp !x blank
+irq 4
+jmp active
+blank:
+nop [1]
+active:
+set x, 31 [31]
+longrun:
+jmp x-- longrun [31]
+set x, 16
+shortrun:
+jmp x-- shortrun [31]
+.wrap

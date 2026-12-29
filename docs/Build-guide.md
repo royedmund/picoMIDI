@@ -1,4 +1,6 @@
-# Build picoMIDI 0.9.5 for Atari XE and XEGS
+# Hardware setup and build guide
+
+For the 0.9.14 GUI preview follow [these update instructions](../sdk/Applications.md). The historical 0.9.5 files below are for reference only. Do not install them over an A/B setup.
 
 [Print all four wiring sheets](Bench-wiring.pdf) · [Matched downloads](../firmware/0.9.5) · [Midimuso circuit, page 11](picoMIDI_manual-2.pdf#page=11)
 

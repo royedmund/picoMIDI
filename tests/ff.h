@@ -1,0 +1,30 @@
+// Single-file memory device for the host editor tests only.
+#include <stdio.h>
+#include <stdint.h>
+#include <string.h>
+typedef unsigned UINT,FSIZE_t;
+typedef int FRESULT;
+enum { FR_OK,FR_EXIST,FA_CREATE_NEW=2,FA_WRITE=4,FA_READ=8,AM_DIR=16 };
+typedef struct {int offset;} FIL;
+typedef int DIR;
+typedef struct {char fname[13];int fattrib;} FILINFO;
+static uint8_t disk[16384];static unsigned used,corrupt;
+static int f_mkdir(const char*p){return strcmp(p,"0:/MIDI");}
+static int f_opendir(DIR*d,const char*p){*d=0;return f_mkdir(p);}
+static int f_readdir(DIR*d,FILINFO*i){strcpy(i->fname,(*d)++?"":"EDIT0001.MID");return 0;}
+#define f_closedir(d) 0
+static int f_open(FIL*f,const char*p,int mode){
+    f->offset=0;
+    if(strcmp(p,"0:/MIDI/EDIT0001.MID"))return 9;
+    if(mode==FA_READ)return !used;
+    return used?FR_EXIST:mode!=(FA_CREATE_NEW|FA_WRITE);
+}
+#define f_size(f) used
+static int f_write(FIL*f,const void*p,unsigned n,UINT*k){
+    (void)f;memcpy(disk,p,n);*k=used=n;return 0;
+}
+static int f_read(FIL*f,void*p,unsigned n,UINT*k){
+    memcpy(p,disk+f->offset,n);f->offset+=n;*k=n;if(corrupt)((uint8_t*)p)[0]^=1;return 0;
+}
+#define f_sync(f) 0
+#define f_close(f) 0

@@ -57,13 +57,13 @@ cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84
 print('PASS: BW-DOS COM entry points, player and THRU')
-# Pin the original tree-random multi client rather than the GM row protocol.
+# Pin the SDK-built tree-random multi client rather than the GM row protocol.
 import hashlib, json
 classic=(release/'VGAMULTI.COM').read_bytes()
 digest=hashlib.sha256(classic).hexdigest()
-assert digest=='5236792235b275b813d274f70727599865c63fc503e6d2b2e0453908df564c04'
+assert digest==('5cfd7b6c45ed502d7e532b3a95c87f68fcd385311f8f699f65f76f7121de9080' if (release/'DESK.COM').exists() else '90191a082e3faf253b5e8fca659c2332424a4378d75ad6a45b4b1d7a6094ec2f')
 assert json.loads((release/'MANIFEST.json').read_text())['D2']['MUSIC>VGAMULTI.COM']==digest
-print('PASS: original VGAMULTI client and D2 manifest')
+print('PASS: SDK VGAMULTI client and D2 manifest')
 # Inspect both ATASCII and ANTIC screen strings, including D2-only clients.
 for text in (b'USB READY',b'USB HOST',b'CHECK USB',b'USB MIDI',b'FOR USB',b'USB /',b'USB ERROR',b'USB  00'):
     assert text not in image and bytes(x-32 for x in text) not in image, text

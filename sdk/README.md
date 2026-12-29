@@ -1,8 +1,12 @@
-# picoMIDI SDK · 0.9.9
+# picoMIDI SDK · 0.9.14 preview
+
+[VGA GUI, USB mouse, Studio services and SD library](VGA-GUI.md)
+
+[Application coverage, installation and native generator](Applications.md)
 
 ## Required framework for every new application
 
-Use this SDK whenever the Atari communicates with the Pico. All new applications share the transport. All new Pico-driven Atari panels also use [PD1](Display.md). The service determines the payload, so a disk read or MIDI event upload keeps its own length and meaning.
+Start new interactive tools with [the MIDIBEAT GUI contract](VGA-GUI.md). Register each new command in [apps.def](apps.def). Use this SDK whenever the Atari communicates with the Pico. All new applications share the transport. All new Pico-driven Atari panels also use [PD1](Display.md). The service determines the payload, so a disk read or MIDI event upload keeps its own length and meaning.
 
 | Task | Reuse |
 |---|---|

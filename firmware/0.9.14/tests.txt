@@ -1,0 +1,51 @@
+PASS: identity, timeout, checksum, routes, notes, programs, SysEx and UI
+PASS: VGA ownership and native display handover
+PASS: PD1 device, ID, destination, mute and activity
+PASS: VGA solid blocks for all velocities
+PASS: VGA selection and live Tab switch at peak velocity
+PASS: RD-6 voices, accent, chain timing, SD recovery, DIN clock, watchdog and GM filtering
+PASS: SC-55 selection, routing, RQ1, recall and rack isolation
+PASS: VGAMULTI split, note off, shuffle, profile isolation and stop
+PASS: Atari folder entry, page boundary, parent, empty and Return playback
+PASS: direct DIN test, cancellation, echo, input and error counters
+PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery
+PASS: serial bytes, running status, real-time, system common and split SysEx
+PASS Studio 60600 bytes, PD1, HID, SMF, SD fault injection, DIN, four views
+PASS USB button order, wheel, bounds, cursor restore, capture, removal and overflow
+PASS Studio concurrent PD1, SD and mode switching
+PASS 15 GM backing channels, SD round trip, kit-only mute and stop
+PASS RD-6 all eight voices, DIN isolation, SD, capture and transport
+PASS desktop selection, guarded actions, pad clicks, retry, restore and timeout
+
+Prior 0.9.13 disk and client checks for the included unchanged image
+Host and emulated checks. Physical acceptance pending.
+PASS: identity, timeout, checksum, routes, notes, programs, SysEx and UI
+PASS: VGA ownership and native display handover
+PASS: PD1 device, ID, destination, mute and activity
+PASS: VGA solid blocks for all velocities
+PASS: VGA selection and live Tab switch at peak velocity
+PASS: RD-6 voices, accent, chain timing, SD recovery, DIN clock, watchdog and GM filtering
+PASS: SC-55 selection, routing, RQ1, recall and rack isolation
+PASS: VGAMULTI split, note off, shuffle, profile isolation and stop
+PASS: Atari folder entry, page boundary, parent, empty and Return playback
+PASS: direct DIN test, cancellation, echo, input and error counters
+PASS: GAIA ID, manual recall, GM timeout, routing, VGA and damaged record recovery
+PASS: serial bytes, running status, real-time, system common and split SysEx
+PASS Studio 60592 bytes, PD1, HID, SMF, SD fault injection, DIN, four views
+PASS USB button order, wheel, bounds, cursor restore, capture, removal and overflow
+PASS Studio concurrent PD1, SD and mode switching
+PASS RD-6 all eight voices, DIN isolation, SD, capture and transport
+PASS desktop selection, guarded actions, pad clicks, retry, restore and timeout
+PASS: VGA8 colours, stale cells, dirty glyphs and 1000 page round trips
+PASS VT200, ANSI isolation, 40 columns, graphics strips and packed clears
+PASS BASIC USR stack, SIO DCB and ca65 graphics lifecycle
+PASS clean factory disk 50 unique files, verified paths and partition contents
+PASS four clients, display list, activity, exit, service, row and link errors
+PASS: clean BW-DOS startup and no MIRROR program
+PASS: BW-DOS COM entry points, player and THRU
+PASS: SDK VGAMULTI client and D2 manifest
+PASS: DIN client status checks and display labels
+PASS: VGAGM keyboard forwarding and 16 local meters per SIO read
+PASS: one-read movement, page focus, wrap, folder refresh and meter isolation
+PASS: PD1 display list, bars, keys, stop, error exits and shadow restoration
+PASS DESK paths, launch rejection and keyboard panel clients 44 32

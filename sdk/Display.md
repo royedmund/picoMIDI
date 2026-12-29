@@ -1,4 +1,6 @@
-# Pico to Atari display guide · PD1 · picoMIDI 0.9.9
+# Pico to Atari display guide · PD1 · picoMIDI 0.9.14
+
+For new VGA services use [VGA GUI and Studio](VGA-GUI.md), including its phase bit and unsaved-exit rules.
 
 ## What happens when you mute a channel
 
@@ -10,7 +12,7 @@ VGAGM shows the player’s routing decisions. An instrument name can come from a
 
 ## Shared application contract
 
-Use [pico.inc](pico.inc) for foreground SIO, [panel.inc](panel.inc) for text panels and [pd.h](pd.h) for Pico producers. Keep player-specific choices outside the renderer. VGAGM uses the configuration service. The optional PICOMIDI client uses the same renderer with plain text. DINLINK needs just a single existing transfer. Classic VGAMULTI, terminals, disk operations and other legacy clients keep their own payloads.
+Use [pico.inc](pico.inc) for foreground SIO, [panel.inc](panel.inc) for text panels and [pd.h](pd.h) for Pico producers. Keep player-specific choices outside the renderer. VGAGM uses the configuration service. The optional PICOMIDI client uses the same renderer with plain text. DINLINK needs just a single existing transfer. Classic VGAMULTI, terminals and disk diagnostics now use the [native SDK](Applications.md) with their existing service payloads.
 
 1. Build a fresh 12-byte DCB at $0300 for every call. The OS overwrites DSTATS. Use SIOV at $E459 in the main loop, with interrupts and normal OS VBI enabled. Never enter it from a DLI, VBI or a second transaction.
 2. Use device $6D, unit 1, command $78, direction $40 (read), RAM buffer address, timeout 5, unused byte 0, length 64 little-endian, then AUX1 and AUX2. The OS sends the command frame and handles acknowledgement, completion and checksums. The Pico replies only when polled.
@@ -89,3 +91,11 @@ For a new service allocate an unused AUX2 outside the legacy row ranges, registe
 ## Bench check
 
 Start with the volume low. Verify all 16 channel numbers and a known device ID. Change a destination with O while stopped and undo it. Play a local file, switch VGA pages repeatedly and check the meters. Stop with X, exit with Escape and verify DOS colours and text. Reopen VGAGM. Check both PAL and NTSC when available. Emulated OS calls cannot verify physical SIO timing, display geometry or MIDI output.
+
+## Desktop and modal keys
+
+DESK uses Studio service $E6 with phase $08 or $00. On exit flag 4, byte 6 is zero for cancellation or a one-based apps.def ID. Check its range and byte 7 (ID XOR $FF) before using it. The 6502 restores ANTIC and selects a compiled D2 path. It passes the path to BW-DOS via IOCB 1, XIO 40 with AUX1 8. Never execute text from the wire.
+
+The compatibility keypad uses $6D, unit 1, command $78, 64 bytes read, timeout 3, AUX2 $E7 without phase. AUX1 is the application ID or zero to close. Use PICO_PAD, pico_native.pad or BASIC AH=231, AL=ID, GOSUB 8770 after initialisation. See pad.s. Require PD version 1, service $E7 and row zero. Flag zero means poll again. Flag 4 returns a raw CH code 0–63 in byte 6 and its complement in byte 7, or $FF to cancel. Acknowledge with AUX1 zero even on cancellation. Do not interpret a scan code as ATASCII. Firmware retains a click across retries and restores the saved area on close, unrelated bus traffic or 1.5 seconds without polling.
+
+The build adapts selected keyboard reads in the pinned binaries. Reserve 512 bytes at $3800 ($6800 for GAIALIB, GAIASTUD and MIDISYN). Review runtime scratch space and polling sites again when changing the upstream revision. Test the actual COM files with tests/test_gui_clients.py. The emulator stops at CIOV and cannot certify the DOS loader or a physical USB mouse.

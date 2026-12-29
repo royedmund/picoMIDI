@@ -74,6 +74,8 @@ void sio_disk_mount(void){
     convert(fw)
     from services import extend
     extend(fw,edit)
+    from studio_stage import install
+    install(home,fw,edit)
     for name in ('terminal','strips','pages'):
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-fsanitize=undefined',
                         '-I',fw/'wifi',home/'tests'/(name+'.c'),'-o',name],check=True)
@@ -110,6 +112,8 @@ elif sys.argv[1]=='image':
             expected[folder,name]=hd.sha(data)
         parts[1] = hd.apply""")
 else:
+    from sdk_clients import prepare
+    prepare(home, edit)
     shutil.copyfile(home/'tools/serial_stage.py','serial_stage.py')
     client='PICO/tools/build_picoupd.py'
     edit(client,"'FIRMWARE UPDATE','0.3'","'FIRMWARE UPDATE','0.4'")
@@ -132,8 +136,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=9')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x09\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=14')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x0d\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')

@@ -2,18 +2,20 @@
 from pathlib import Path
 from datetime import datetime
 from unittest.mock import patch
-import json,sys,subprocess
+import json,sys,subprocess,zipfile
 home=Path(__file__).resolve().parents[1]
 sdk=home/'sdk'
 sys.path.insert(0,str(Path.cwd()/'PICO/tools'))
 import picohd_v003 as hd
+import desktop
 
-# Names in the upstream staging release. Anything else is excluded.
-layout={
- 'MUSIC':'DINLINK VGAGM VGAMULTI MIDIMON MIDIDEV PIANO PIANOTUT SONGTUT CHORDTUT AXIOM AXREC AXSTUDIO GAIAEDIT GAIALIB GAIADUMP GAIADIAG GAIAVIEW GAIASTUD MIDISYN MIDIDRUM MIDISONG MIDISFX RMTMIDI',
- 'TOOLS':'WIFISYNC PICOUPD FTP WIFI IPCONFIG PING SDCHECK PICOBUS REBOOT TIMESYNC DARK',
- 'COMMS':'TELNET TERM80 ANSI80 TERM30',
- 'VGA':'VGA8DIAG'}
+# SDK catalogue is authoritative. Local clients are assembled below.
+layout={k:[] for k in ('MUSIC','TOOLS','COMMS','VGA')}
+for folder,name in desktop.paths():
+    stem=name[:-4]
+    if stem not in ('MIDIBEAT','MIDIEDIT','MIDILIVE','VGAGUI','BOXES'):
+        layout[folder].append('TERM30' if stem=='VT200' else stem)
+
 def listing(source):
     rows=source.splitlines()
     numbers=[int(row.split()[0]) for row in rows]
@@ -60,7 +62,7 @@ def curate(out):
         expected[folder,name]=hd.sha(data)
     for folder,names in layout.items():
         writer.mkdir(folder)
-        for stem in names.split():
+        for stem in names:
             data=files[stem+'.COM']
             # Fixed-width screen labels, after upstream binary comparisons.
             if stem in ('ANSI80','TERM80','TERM30'):
@@ -69,10 +71,12 @@ def curate(out):
                     old=bytes(v+delta for v in a.encode())
                     assert len(a)==len(b) and data.count(old)==1
                     data=data.replace(old,bytes(v+delta for v in b.encode()))
-                for shift in (-32,96):rename('0.7.41','0.9.9 ',shift)
+                for shift in (-32,96):rename('0.7.41','0.9.14',shift)
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'
+            data=desktop.attach(folder,stem+".COM",data)
+            if stem in desktop.PAD_APPS:(out/(stem+".COM")).write_bytes(data)
             install(folder,stem+'.COM',data)
     obj=out/'boxes.o'
     subprocess.run(['ca65','-I',sdk,sdk/'boxes.s','-o',obj],check=True)
@@ -80,6 +84,12 @@ def curate(out):
     obj.unlink()
     subprocess.run([sys.executable,home/'tests/sdk.py',out/'BOXES.COM'],check=True)
     install('VGA','BOXES.COM',(out/'BOXES.COM').read_bytes())
+    from build_studio import build as studio_clients
+    for app in studio_clients(out):
+        install('VGA' if app.stem=='VGAGUI' else 'MUSIC',app.name,app.read_bytes())
+    if set(desktop.paths())!=set(expected):raise ValueError("DESK catalogue differs from D2")
+    desktop.build(out)
+    install("TOOLS","DESK.COM",(out/"DESK.COM").read_bytes())
     # Keep the display API and its examples together in the release.
     import shutil
     shutil.copytree(sdk,out/'SDK'/'picoMIDI',dirs_exist_ok=True)
@@ -107,6 +117,16 @@ def curate(out):
     manifest=dict(startup=startup[:-1].decode('latin1').split('\x9b'),image_sha256=hd.sha(image),
        partitions=dict(zip(hd.LABELS,map(hd.sha,readback))),D2={'>'.join(k):v for k,v in sorted(expected.items())})
     (out/'MANIFEST.json').write_text(json.dumps(manifest,indent=2)+'\n')
+    # Export only the applications that actually survived factory curation.
+    # Raw build output has older filenames, extra programs and different labels.
+    with zipfile.ZipFile(out/'picoMIDI-D2.zip','w',zipfile.ZIP_DEFLATED) as kit:
+        for folder in layout:
+            for name, data in sorted(hd.contents(hd.volume(readback[1],1),[folder]).items()):
+                if hd.sha(data) != expected[folder,name]:
+                    raise ValueError(f'Unexpected application {folder}/{name}')
+                kit.writestr(f'D2/{folder}/{name}', data)
+        kit.write(sdk/'Applications.md','Applications.md')
+        kit.write(out/'MANIFEST.json','MANIFEST.json')
     print('PASS clean factory disk',len(expected),'unique files, verified paths and partition contents')
 if __name__=='__main__':
     with patch('bwdos_write.datetime') as clock:

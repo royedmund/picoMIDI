@@ -1,6 +1,6 @@
-# 0.9.5 disk, workload and test guide
+# 0.9.14 disk, workload and test guide
 
-[Files and hashes](../firmware/0.9.5) · [Wiring and first boot](Build-guide.md) · [Developer SDK](../sdk/README.md)
+[Installation](../sdk/Applications.md) · [Wiring and first boot](Build-guide.md) · [Developer SDK](../sdk/README.md)
 
 ## What changed
 
@@ -8,14 +8,14 @@ This is a **factory image**, never an in-place cleanup. Save the entire old card
 
 D1 SYSTEM is read-only. It contains BW-DOS 1.5, its command processor, DOS utilities, BASIC launcher, manuals and startup. The builder reconstructs the system map from the factory volume, installs the XBW15.DOS boot pointer and verifies every retained file. The optional APT, APETIME, IDEP2TD, RTIME8, S2UTIME, SIDE3TD, ULSD12TD and XFSIO components and their specific manuals are excluded along with the alternate hardware configuration batch file. BW-DOS general help may still mention optional components. Use CLOCK.SYS and TIMESYNC. D3 MUSIC and D4 WORK preserve the factory data layouts. D4 includes TRANSFER.
 
-D2 DEV is formatted from scratch. The [allowlist](../tools/edition.py) produces **45 distinct files**, down from 64. Counts include listings. The [manifest](../firmware/0.9.5/MANIFEST.json) records each file's SHA-256. The image remains 67,107,216 bytes to retain the existing geometry. Space is recovered inside the filesystem.
+D2 DEV is formatted from scratch. The [allowlist](../tools/edition.py) produces **50 distinct files**, down from 64. Counts include listings. The included MANIFEST.json records each file's SHA-256. The image remains 67,107,216 bytes to retain the existing geometry. Space is recovered inside the filesystem.
 
 | D2 location | Programs and role |
 |---|---|
-| MUSIC · 24 | VGAGM and VGAMULTI for playback. DINLINK, MIDIMON and MIDIDEV for ports and monitoring. PIANO, PIANOTUT, SONGTUT and CHORDTUT for practice. AXIOM, AXREC and AXSTUDIO for a controller. GAIAEDIT, GAIALIB, GAIADUMP, GAIADIAG, GAIAVIEW and GAIASTUD for the SH-01. MIDISYN, MIDIDRUM, MIDISONG, MIDISFX and RMTMIDI for performance. NOTE.LST for a DIN sound check |
-| TOOLS · 12 | WIFISYNC and FTP for transfers, PICOUPD and REBOOT for maintenance, WIFI, IPCONFIG, PING, SDCHECK and PICOBUS for setup and diagnosis. TIMESYNC and DARK are startup dependencies. PROBE.LST is the SDK status example |
+| MUSIC · 27 | MIDIBEAT, MIDIEDIT, MIDILIVE. VGAGM and VGAMULTI for playback. DINLINK, MIDIMON and MIDIDEV for ports and monitoring. PIANO, PIANOTUT, SONGTUT and CHORDTUT for practice. AXIOM, AXREC and AXSTUDIO for a controller. GAIAEDIT, GAIALIB, GAIADUMP, GAIADIAG, GAIAVIEW and GAIASTUD for the SH-01. MIDISYN, MIDIDRUM, MIDISONG, MIDISFX and RMTMIDI for performance. NOTE.LST for a DIN sound check |
+| TOOLS · 13 | DESK launcher. WIFISYNC and FTP for transfers, PICOUPD and REBOOT for maintenance, WIFI, IPCONFIG, PING, SDCHECK and PICOBUS for setup and diagnosis. TIMESYNC and DARK are startup dependencies. PROBE.LST is the SDK status example |
 | COMMS · 4 | TELNET, TERM80, ANSI80 and VT200 |
-| VGA · 5 | VGA8DIAG for the wiring check, BOXES.COM for assembly, PICOLIB.LST for custom BASIC programs, SHAPES.LST and MANDEL.LST for graphics |
+| VGA · 6 | VGAGUI mouse lab. VGA8DIAG for the wiring check, BOXES.COM for assembly, PICOLIB.LST for custom BASIC programs, SHAPES.LST and MANDEL.LST for graphics |
 
 The command search order is D1 DOS, D2 TOOLS, MUSIC, COMMS and VGA. Use full paths for BASIC ENTER. WIFITERM duplicated TELNET. Obsolete terminal aliases, overlapping playback front ends, old transfer clients and redundant display tests stay out of the image. VGASAA requires extra sound hardware. Classic VGAMULTI stays for the rack. VGAGM handles solo playback and the profile rack. Some retained editors and tutors need their corresponding external instruments or lesson files. GAIA recognition and playback still require a bench check. Profiles are per application. Do not assume every older utility reads VGAGM settings.
 

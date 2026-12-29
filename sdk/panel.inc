@@ -54,6 +54,11 @@ pd_read:
     pha
     rts
 pd_fetch:
+.ifdef STUDIO
+    lda pd_key+1   ; distinguish OS retransmission from a repeated key
+    eor #8
+    sta pd_key+1
+.endif
     PICO_TRANSFER pd_dcb
     bmi pd_bad
     lda pd_packet
@@ -78,14 +83,31 @@ pd_fetch:
     cmp #4
     bne pd_bad
 pd_ack:
+.ifdef DESKTOP
+    cmp #4
+    bne pd_bad
+    lda pd_packet+6
+    beq pd_cancel
+    cmp #APP_COUNT+1
+    bcs pd_bad
+    eor pd_packet+7
+    cmp #255
+    bne pd_bad
+    lda pd_packet+6
+    sta launch
+    bne pd_ok
+pd_cancel:
+.endif
     lda pd_key
     cmp #27
     bne pd_bad
     beq pd_ok
 pd_data:
+.ifndef STUDIO
     lda pd_key
     cmp #27
     beq pd_bad
+.endif
 pd_ok:
     clc
     rts
