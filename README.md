@@ -6,6 +6,10 @@
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
+## 0.9.16 · Atari application update
+
+[SDK coverage, downloads and installation](sdk/Applications.md). With the corrected DESK installed, only RMTMIDI and VGA8DIAG need replacing. RMTMIDI plays the visible tracker page over DIN. VGA8DIAG now checks the 0.9.16 firmware ID.
+
 ## 0.9.16 · Shared MIDI editing
 
 [Firmware update](firmware/0.9.16/README.md) · [Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The desktop also needs the corrected DESK.COM linked above. Earlier firmware lacks these changes.
@@ -18,7 +22,7 @@ Run **MIDITRAK** or use **DESK → Studio → MIDITRAK**. [Update files](firmwar
 
 Run **DESK** from BW-DOS. Select one of five tabs, click an application and choose Open. You can still run each COM directly. [Application controls and installation](sdk/Applications.md) · [GUI development](sdk/VGA-GUI.md) · [Archived releases](firmware/)
 
-**[Firmware, D2 applications, factory disk and installation](firmware/0.9.14/README.md)**
+**[Archived firmware and withdrawal notice](firmware/0.9.14/README.md)**
 
 MIDIBEAT uses eight RD-6 lanes on channel 10. It retains General MIDI backing on channels 1–9 and 11–16 during playback and saving. Existing 0.9.13 desktop users need only the firmware update.
 

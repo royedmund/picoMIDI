@@ -1,7 +1,7 @@
 #include <assert.h>
 #include <stdio.h>
 #include <string.h>
-#include "../player/din_wire.h"
+#include "../sdk/din_wire.h"
 typedef uint8_t U;
 static U wire[128];
 static unsigned pos,n;
@@ -9,7 +9,7 @@ enum {uart1=1};
 static void send(U *msg,unsigned bytes){assert(n+bytes<=sizeof wire);memcpy(wire+n,msg,bytes);n+=bytes;}
 static bool uart_is_readable(int p){assert(p==1);return pos<n;}
 static U uart_getc(int p){assert(uart_is_readable(p));return wire[pos++];}
-#include "../player/serial.inc"
+#include "../sdk/din_serial.inc"
 int main(void){
     U out[64];uint16_t size;
     assert(din_send(12,192,30,0,false));

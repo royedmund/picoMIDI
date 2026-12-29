@@ -76,3 +76,15 @@ for full in (False, True):
         run(cpu, a.labels['loop'])
         assert mem.stores == 0
 print('PASS SDK DCB, disk geometry, flags, WF1 row bounds, inverse, borders and unchanged cells')
+
+a=ASM(0x4000)
+sdk.transfer(a,0x6000,5,120,64)
+sdk.verify_transport(a)
+a.a(0x20,0xe459)
+a.e(0xd8)
+try:
+    sdk.verify_transport(a)
+except ValueError:
+    pass
+else:
+    raise AssertionError("SDK bypass accepted")

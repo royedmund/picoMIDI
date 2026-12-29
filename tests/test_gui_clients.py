@@ -10,6 +10,7 @@ def check(data,app,path=None,bad=False):
     cpu=MPU()
     m=cpu.memory
     pos=2
+    pad_entry=None
     while pos<len(data):
         lo=int.from_bytes(data[pos:pos+2],'little')
         if lo==65535:
@@ -18,9 +19,10 @@ def check(data,app,path=None,bad=False):
         hi=int.from_bytes(data[pos+2:pos+4],'little')
         pos+=4
         assert lo<=hi and pos+hi-lo+1<=len(data)
+        if lo in (0x3800,0x6800):pad_entry=lo
         m[lo:hi+1]=data[pos:pos+hi-lo+1]
         pos+=hi-lo+1
-    cpu.pc=m[736]+256*m[737] if path else lo
+    cpu.pc=m[736]+256*m[737] if path else pad_entry
     m[0x703:0x705]=b'BW'
     m[764]=255
     m[0xd01f]=3

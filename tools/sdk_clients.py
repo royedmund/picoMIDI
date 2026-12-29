@@ -60,3 +60,19 @@ def prepare(home, edit):
     # compare the media directory. Refresh both copies before that comparison.
     edit('Build-XEGS.sh', '    python3 PICO/tools/build_term80.py "$out"',
          '    python3 PICO/tools/build_term80.py "$out"\n    cp "$out/NETTERM.COM" PICO/atari/media/')
+
+    # Audit the source emitters too. Final binary scanning alone cannot
+    # distinguish a copied call sequence from code emitted by this SDK.
+    edit(tools/'asm6502.py','        return bytes(self.b)',
+         '        from pico_native import verify_transport\n        verify_transport(self)\n        return bytes(self.b)')
+    rows=tools/'dual_vga.py'
+    edit(rows,'import pico_protocol as api','import pico_protocol as api\nimport pico_native as sdk')
+    block(rows,'        # Emit LDX #83', '    def send(self):',
+          '        sdk.vga_row(a,tag,self.buf)')
+    diag=tools/'build_vga8diag.py'
+    edit(diag,'((4,0),(5,7),(7,43))','((4,0),(5,9),(7,16))')
+    edit(diag,'PICO FW 0.7.43 CONFIRMED','PICO FW 0.9.16 CONFIRMED')
+    edit(diag,'EXPECTED 00 07 29','EXPECTED 00 09 10')
+    edit(tools/'pico_timesync.py','    return a.finish()',
+         '    import pico_native as sdk\n    return sdk.routine(a)')
+    edit(protocol,'            a.e(*code)','            sdk.append_routine(a,code)')

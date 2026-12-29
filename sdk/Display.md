@@ -1,4 +1,4 @@
-# Pico to Atari display guide · PD1 · picoMIDI 0.9.15
+# Pico to Atari display guide · PD1 · picoMIDI 0.9.16
 
 [BW-DOS 1.5 Atari memory map](Memory-map.md) · For new VGA services use [VGA GUI and Studio](VGA-GUI.md), including its phase bit and unsaved-exit rules.
 

@@ -10,7 +10,10 @@ def edit(file,old,new):
     p.write_text(s.replace(old,new))
 if sys.argv[1]=='firmware':
     shutil.copy(home/'sdk/pd.h','PICO/sdk/pd.h')
-    for f in (home/'player').iterdir(): shutil.copy(f,fw)
+    for f in (home/'player').iterdir():
+        if f.is_file():shutil.copy(f,fw)
+    for name in ('din_io.h','din_wire.h','din_serial.inc'):
+        shutil.copy(home/'sdk'/name,fw)
     subprocess.run([sys.executable,home/'tools/generate.py',fw/'catalog.h'],check=True)
     edit(fw/'CMakeLists.txt','    native_usb/usb_hcd.c native_usb/midi_desc.c native_usb/otg_midi.c)',
          '    din.c)\n  pico_generate_pio_header(atari_sio_updater ${CMAKE_CURRENT_LIST_DIR}/thru.pio)')

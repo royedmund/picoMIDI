@@ -33,6 +33,7 @@ if __name__=='__main__':
 # application builds. Never scan arbitrary user programs or modify a disk.
 # File offsets in the pinned XEX binaries. A changed layout needs review.
 PAD_SITES={'ANSI80': [204, 486],
+ 'RMTMIDI': [131],
  'AXIOM': [415],
  'AXREC': [473],
  'AXSTUDIO': [521, 4061],
@@ -100,3 +101,22 @@ def attach(folder,name,data):
     # Keep first segment and original RUN address. BW-DOS reads all segments
     # before calling RUN. Explicit INIT routines precede the main event loop.
     return bytes(code)+base.to_bytes(2,'little')+(base-1+len(pad)).to_bytes(2,'little')+pad
+
+def tracker(data):
+    """Bridge the reviewed offline editor to the SDK without moving cell RAM."""
+    import hashlib
+    if hashlib.sha256(data).hexdigest()!='7990b7db2dc7f6757d67332549d7c51f69cc9c7afd2e350b0aa2b159cf7a768c':
+        raise ValueError("Review RMT editor layout and keyboard site")
+    data=bytearray(attach('MUSIC','RMTMIDI.COM',data))
+    assert data[131:134]==bytes.fromhex('200038')
+    data[131:134]=bytes.fromhex('200050')
+    old=bytes(ord(c)-32 for c in 'OFFLINE')
+    assert data.count(old)==1
+    data=data.replace(old,bytes(ord(c)-32 for c in 'RET PLY'))
+    with tempfile.TemporaryDirectory() as d:
+        obj=Path(d)/'clip.o'
+        buf=Path(d)/'clip.bin'
+        subprocess.run(['ca65','-I',root/'sdk',root/'atari/rmt_clip.s','-o',obj],check=True)
+        subprocess.run(['ld65','-t','none','-o',buf,obj],check=True)
+        code=buf.read_bytes()
+    return bytes(data)+b'\x00\x50'+(0x4fff+len(code)).to_bytes(2,'little')+code

@@ -152,7 +152,7 @@ static void mt_tick(uint64_t now){
             mt_advance();
         }
     }
-    if(uart_is_readable(uart1)){
+    if(midiAvailable()){
         uint8_t data[64];uint16_t n=0;din_receive(data,&n);
         for(int i=0;i<n&&!s->pending;i+=4)
             if(data[i]==3||data[i]>=8)mt_input((Event){0,data[i+1],data[i+2],data[i+3],0});

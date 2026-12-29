@@ -21,6 +21,8 @@ export_image=$(sed -n "s/^PASS image verified release //p" "$work/image.log")
 "$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/atari.py" "$export_image"
 "$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/test_gui_clients.py" "$export_image"
 "$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/desk_load.py" "$export_image"
+"$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/tracker.py" "$export_image"
+"$HOME/xegs-venv/bin/python3" "$DIN_HOME/tests/app_sdk.py" "$export_image"
 # Discard duplicate staging executables after comparison. Only the verified
 # D2 kit and image carry application binaries in the published release.
 test -s "$export_image/picoMIDI-D2.zip"

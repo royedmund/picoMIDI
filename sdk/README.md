@@ -1,4 +1,4 @@
-# picoMIDI SDK · 0.9.15 preview
+# picoMIDI SDK · 0.9.16 preview
 
 [BW-DOS 1.5 Atari memory map](Memory-map.md) · [VGA GUI, USB mouse, Studio services and SD library](VGA-GUI.md)
 

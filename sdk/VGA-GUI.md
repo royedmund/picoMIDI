@@ -1,4 +1,4 @@
-# picoMIDI VGA GUI and Studio SDK · 0.9.15 preview
+# picoMIDI VGA GUI and Studio SDK · 0.9.16 preview
 
 ## Standard for new applications
 
@@ -124,7 +124,7 @@ Only one Studio session may own the display, DIN and card. Stop players and clos
 | Undo | U | Swap the current song and its single checkpoint |
 | Controllers | 1–8, F / V | Choose a Live control and lower or raise it |
 
-studio_midi.h defines the shared actions and whole-message DIN queue. sequence.h handles bounded delta times, running status, paired note edits and tempo-aware playback data. sd_midi.h owns FatFs handles. Call browse on the mounted volume, select a valid index and load_song into a spare Song. Swap only after decode succeeds. Call save_song with a separate scratch Song and a 13-byte filename buffer. It creates 0:/MIDI as needed, uses FA_CREATE_NEW for EDIT0001.MID through EDIT9999.MID, syncs, closes, reopens and compares every byte. Never write to the mounted card from two hosts. An interrupted write may leave an incomplete new file. Keep originals backed up. Save and attempted load reuse the undo bank.
+din_io.h centralises UART output and the nonblocking queue drain. din_wire.h and din_serial.inc provide the DIN packet interface and running-status parser. studio_midi.h defines the shared actions and whole-message DIN queue. sequence.h handles bounded delta times, running status, paired note edits and tempo-aware playback data. sd_midi.h owns FatFs handles. Call browse on the mounted volume, select a valid index and load_song into a spare Song. Swap only after decode succeeds. Call save_song with a separate scratch Song and a 13-byte filename buffer. It creates 0:/MIDI as needed, uses FA_CREATE_NEW for EDIT0001.MID through EDIT9999.MID, syncs, closes, reopens and compares every byte. Never write to the mounted card from two hosts. An interrupted write may leave an incomplete new file. Keep originals backed up. Save and attempted load reuse the undo bank.
 
 Use short 8.3 .MID names directly in the physical SD card's MIDI folder. The browser shows 16 entries per page, no subdirectories. The file chooser is separate from D2 inside PICOHD.IMG. Save status is human-readable on VGA and Atari row 20. It is not a general-purpose remote filesystem protocol.
 

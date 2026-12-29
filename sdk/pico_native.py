@@ -23,6 +23,9 @@ def fields(a, pairs):
 
 def submit(a):
     # SIOV supplies the error sign. CLD preserves it for the caller.
+    if not hasattr(a, "_sdk_sio"):
+        a._sdk_sio = set()
+    a._sdk_sio.add(len(a.b))
     a.a(0x20, SIOV)
     a.e(0xd8)
 
@@ -104,3 +107,43 @@ def pad(a, dst, app):
         raise ValueError("Unknown application")
     fields(a, [(10, app), (11, 231)])
     transfer(a, dst, 3, command=120, size=64)
+
+
+def verify_transport(a):
+    """Reject unregistered direct SIO calls in the staged 6502 generators."""
+    import re
+    found = {m.start() for m in re.finditer(b'\x20\x59\xe4', a.b)}
+    if found != getattr(a, '_sdk_sio', set()) or b'\x4c\x59\xe4' in a.b:
+        raise ValueError(f'Unregistered SIOV site in generator at {a.base:04X}')
+    if any(a.b[i+3:i+4] != b'\xd8' for i in found):
+        raise ValueError('Missing CLD after SIOV')
+
+
+def vga_row(a, tag, dst):
+    """Copy the complete GFX1 row before substituting dynamic characters."""
+    a.i(0xa2,83)
+    a.label(tag+'copy')
+    a.a(0xbd,tag)
+    a.a(0x9d,dst)
+    a.e(0xca)
+    a.r(0x10,tag+'copy')
+
+
+class VerifiedRoutine(bytes):
+    """Nested assembler output retains validated call positions."""
+
+
+def routine(a):
+    code = VerifiedRoutine(a.finish())
+    verify_transport(a)
+    code.sites = tuple(getattr(a, '_sdk_sio', ()))
+    return code
+
+
+def append_routine(a, code):
+    if not isinstance(code, VerifiedRoutine):
+        raise ValueError('Missing SDK routine metadata')
+    if not hasattr(a, '_sdk_sio'):
+        a._sdk_sio = set()
+    a._sdk_sio.update(len(a.b)+i for i in code.sites)
+    a.e(*code)

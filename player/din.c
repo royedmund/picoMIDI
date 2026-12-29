@@ -3,11 +3,12 @@
 #include "hardware/pio.h"
 #include "thru.pio.h"
 #include "din_wire.h"
+#include "din_io.h"
 #include "sd_player.h"
 #include <stdatomic.h>
 static _Atomic unsigned tx_count;
 static unsigned din_read(void){return uart_get_hw(uart1)->dr;}
-static void din_byte(uint8_t b){uart_putc_raw(uart1,b);tx_count++;}
+static void din_byte(uint8_t b){midiWriteByte(b);tx_count++;}
 static uint32_t now_ms(void){return to_ms_since_boot(get_absolute_time());}
 #include "ff.h"
 static bool read_cfg(const char *path,char *buf,unsigned capacity){
@@ -52,7 +53,7 @@ void din_legacy(void){gm_end();bypass=true;}
 void din_poll(void){
     gm_poll();
     if(scanning || live){
-        for(int j=0;j<32 && uart_is_readable(uart1);j++) receive(uart_getc(uart1));
+        for(int j=0;j<32 && midiAvailable();j++) receive(uart_getc(uart1));
         tick();
     }
 }
@@ -105,7 +106,7 @@ void din_control(int c,int busy){
             bypass=false; playing=1; strcpy(notice,"X STOP BEFORE CHANGING ROUTES");
         }
     } else {
-        if(c=='S'||c=='L') while(uart_is_readable(uart1)) (void)uart_getc(uart1);
+        if(c=='S'||c=='L') while(midiAvailable()) (void)uart_getc(uart1);
         if(c) key(c==27?'X':c);
         if(c=='T'){
             if(sm<0){thru=0;strcpy(notice,"NO FREE PIO FOR THRU");}
@@ -120,4 +121,4 @@ void din_row(unsigned row,U *out){
     memcpy(out,screen[row],strlen(screen[row]));
 }
 
-#include "serial.inc"
+#include "din_serial.inc"

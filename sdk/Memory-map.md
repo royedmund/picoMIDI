@@ -168,7 +168,7 @@ These are the actual binary segments from the corrected D2 image, sorted by addr
 | PICOUPD.COM | TOOLS | `$4000` | `$4000–$4DCC`, `$6000–$607F`, `$8000–$83FF`, `$8400–$8573`, `$8600–$8677`, `$8800–$8BFF` |
 | PING.COM | TOOLS | `$4000` | `$3800–$38FA`, `$4000–$4461`, `$8400–$855E`, `$8600–$8677`, `$8800–$8BFF` |
 | REBOOT.COM | TOOLS | `$4000` | `$4000–$4002` |
-| RMTMIDI.COM | MUSIC | `$4000` | `$4000–$4413`, `$6000–$7FFF`, `$8000–$83FF`, `$8400–$841F`, `$8800–$8BFF` |
+| RMTMIDI.COM | MUSIC | `$4000` | `$3800–$38FA`, `$4000–$4413`, `$5000–$52D6`, `$6000–$7FFF`, `$8000–$83FF`, `$8400–$841F`, `$8800–$8BFF` |
 | SDCHECK.COM | TOOLS | `$4000` | `$3800–$38FA`, `$4000–$47CF`, `$8400–$8573`, `$8600–$8677`, `$8800–$8BFF` |
 | SONGTUT.COM | MUSIC | `$4000` | `$3800–$38FA`, `$4000–$6048`, `$7000–$7077`, `$8000–$83FF`, `$8400–$8477`, `$8800–$8BFF`, `$8C00–$8C7F`, `$9000–$9EFF` |
 | TELNET.COM | COMMS | `$4000` | `$3800–$38FA`, `$4000–$43B0`, `$8400–$841F` |
@@ -182,9 +182,11 @@ These are the actual binary segments from the corrected D2 image, sorted by addr
 | WIFI.COM | TOOLS | `$4000` | `$3800–$38FA`, `$4000–$45BE`, `$8400–$8573`, `$8600–$8677`, `$8800–$8BFF` |
 | WIFISYNC.COM | TOOLS | `$4000` | `$4000–$4722`, `$8400–$855E`, `$8600–$8677`, `$8800–$8BFF` |
 
+The RMTMIDI row includes the SDK update. It reserves an additional `$5800–$5AFF` at runtime for six 128-byte MUS1 pages. The earlier offline build lacked the keypad and clip extension.
+
 ## Verification and references
 
-The measurements use the corrected 0.9.16 factory image with SHA-256 `7a087bafd9b988f5a6fd055f61abe374bf066d6e3a3e1bcc9d82129ef1ec8b7c`. The BW-DOS kernel and both installers ran under py65 with simulated OS services. The driver addresses are specific to that configuration. Confirm live pointers after any startup changes.
+The original startup measurements use the corrected 0.9.16 factory image with SHA-256 `7a087bafd9b988f5a6fd055f61abe374bf066d6e3a3e1bcc9d82129ef1ec8b7c`. The BW-DOS kernel and both installers ran under py65 with simulated OS services. The driver addresses are specific to that configuration. Confirm live pointers after any startup changes.
 
 - [BW-DOS 1.5 kernel sources](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/tree/3823e6216a59716bbddf589b93293d6daec8c1fd/DISKS/upstream/1.5) and [PATH driver](https://github.com/royedmund/Atari-XE-XEGS-BW-DOS/blob/3823e6216a59716bbddf589b93293d6daec8c1fd/PICO/tools/build_bw_path.py)
 - [Altirra Hardware Reference Manual](https://www.atari800xl.eu/docs/reference/altirra-hardware-reference-manual.pdf) for hardware decoding and bank switching

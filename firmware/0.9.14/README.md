@@ -6,10 +6,7 @@ Back up the SD card and check **PICOUPD READY** with an A/B target slot. This pa
 
 1. Download [ATARISIO.UPD](ATARISIO.UPD) into the physical SD card's UPDATE folder. End Wi-Fi sharing, run PICOUPD and confirm candidate 000.009.014. Keep power on during installation and restart. Check the new version and active slot.
 2. **Already on the 0.9.13 desktop?** Keep the existing applications and image. This firmware adds General MIDI backing to MIDIBEAT.
-3. For earlier installations import [picoMIDI-D2.zip](picoMIDI-D2.zip) into the corresponding D2 directories in an offline copy of your image. Run DESK from BW-DOS. See [application controls](../../sdk/Applications.md).
-4. Only for a spare card, [PICOHD.zip](PICOHD.zip) holds the complete 0.9.13 factory image. Replacing your image replaces all four drives. Keep physical MIDI, profiles, lessons and network settings separately.
-
-The D2 executables and factory disk are the verified 0.9.13 builds. The updated D2 guide describes 0.9.14. The three terminal banners on that disk retain 0.9.13. Check the firmware version on the Pico rather than a terminal banner.
+The original disk and D2 downloads were withdrawn because their launcher could truncate files. Use the [current application guide](../../sdk/Applications.md) for a corrected build. The manifest below is historical.
 
 [Checksums](SHA256SUMS) · [Disk manifest](MANIFEST.json) · [Software checks](tests.txt)
 

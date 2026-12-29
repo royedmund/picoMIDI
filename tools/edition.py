@@ -75,7 +75,7 @@ def curate(out):
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'
-            data=desktop.attach(folder,stem+".COM",data)
+            data=desktop.tracker(data) if stem=="RMTMIDI" else desktop.attach(folder,stem+".COM",data)
             if stem in desktop.PAD_APPS:(out/(stem+".COM")).write_bytes(data)
             install(folder,stem+'.COM',data)
     obj=out/'boxes.o'

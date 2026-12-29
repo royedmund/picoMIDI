@@ -15,6 +15,7 @@
 #include "tusb.h"
 #endif
 #include <stdarg.h>
+#include "din_io.h"
 #include "ui_usb.h"
 enum {GRID=256,VELOCITY,SLIDER=300};
 extern uint32_t *studio_frame(void);
@@ -165,9 +166,7 @@ void studio_tick(void){
     uint64_t usb_now=time_us_64();
     if(usb_now>=s->usb_due){s->usb_due=usb_now+1000;uiPollUSB();}
     if(s->service>=PD_GUI&&!tracking())return;
-    while(s->head!=s->tail&&uart_is_writable(uart1)){
-        uart_putc_raw(uart1,s->fifo[s->tail]);s->tail=(s->tail+1)&511;
-    }
+    midiDrain(s->fifo,s->head,&s->tail);
     if(s->pending){if(s->head==s->tail){s->pending=0;stop();}return;}
     if(tracking()){mt_tick(usb_now);return;}
     uint64_t now=time_us_64();Song *a=song();
@@ -188,7 +187,7 @@ void studio_tick(void){
         }
     }
     uint8_t b[64];uint16_t n=0;
-    if(!uart_is_readable(uart1))return;
+    if(!midiAvailable())return;
     din_receive(b,&n);
     for(int i=0;i<n;i+=4){
         if(b[i]<8||b[i]>14)continue;
@@ -248,8 +247,11 @@ static void sd_service(void){
     if(op==SD_OPEN)sd_ok=load_song(&s->files,other());
     if(op==SD_COPY){
         Song *a=song();uint8_t *out=other()->raw;
-        int n=tracking()?mt_encode(a,out):a->raw[9]?encode_tracks(a,out,be16(a->raw+10),0):encode(a,out);
-        sd_result=save_encoded(&s->files,other(),n,s->name);
+        if(!tracking()&&!a->raw[9])sd_result=save_song(&s->files,a,other(),s->name);
+        else{
+            int n=tracking()?mt_encode(a,out):encode_tracks(a,out,be16(a->raw+10),0);
+            sd_result=save_encoded(&s->files,other(),n,s->name);
+        }
     }
     atomic_store(&sd_operation,SD_IDLE);
 }
@@ -584,12 +586,10 @@ static void present(bool force){
 static void close_session(void){
     if(s->service<PD_GUI||tracking())stop();
     while(s->pending||s->head!=s->tail){
-        if(uart_is_writable(uart1)&&s->head!=s->tail){
-            uart_putc_raw(uart1,s->fifo[s->tail]);s->tail=(s->tail+1)&511;
-        }
+        midiDrain(s->fifo,s->head,&s->tail);
         if(s->pending&&s->head==s->tail){s->pending=0;stop();}
     }
-    uart_tx_wait_blocking(uart1);uiStopUSB();s=NULL;
+    midiWait();uiStopUSB();s=NULL;
 }
 static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
     unsigned service=id&0xf7;
