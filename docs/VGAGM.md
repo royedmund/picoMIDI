@@ -1,23 +1,22 @@
-# VGAGM 0.9.5 • Atari browser and visualiser
-Firmware 0.9.6 adds the [RD-6 drum editor and clock](RD6.md). Press 0 in single-profile mode while stopped.
+# VGAGM 0.9.7 development build
 
-[VGAMULTI routing guide](VGAMULTI.md) · [Atari screen preview](Atari-views.png)
+The Atari displays 16 vertical MIDI velocity bars at all times. The VGA monitor starts on Player. Press Tab or V to switch to Files and back. You can check both screens during playback. X stops playback before a selection or routing change.
 
+## Play or prepare a song
 
-Follow the [installation guide](../README.md). C selects the SC-55. For silent output, use the [direct DIN test](DIN-test.md).
-
-![Simulated Atari file browser and visualiser](Atari-views.png)
-
-These are two views of the same Atari screen. The preview uses the firmware's 40-column rows with simulated names and levels, approximate colours and a substitute font. Tab or V switches views while the song continues. Allow a screen refresh for changes over SIO. The selection stays in place. VGA remains on the device and routing display, including DIN activity, device ID, program numbers, GM labels, velocity and mute status. The VGA labels follow standard program assignments. Custom patches may sound different.
+1. Press Tab. Use the arrow keys to highlight a folder or song. Return enters a folder. Backspace goes back and restores the folder highlight.
+2. Return on a song starts playback and shows Player. To prepare a song silently, press Space instead. The highlighted song stays selected and Player shows its name.
+3. J/K select a source, O changes its destination and M toggles mute. P plays the selected song. W saves the **device or rack profile**, shared by other tracks using it. It never edits the song on disk.
+4. While stopped in solo mode, 0 opens the [RD-6 editor](RD6.md) on VGA. Press 0 again to return. Tab is reserved for Player and Files outside that editor.
 
 Open /MIDI on the physical SD card by launching VGAGM. Folders appear first, followed by .MID and .MIDI files in card order. The selector covers /MIDI and one folder level, with up to 64 folders and 64 files per listing subject to the underlying name buffer and directory scan limit. MAX means entries may be missing. Long names are abbreviated on screen. X stops playback before selecting another song or editing routes. The timer shows wall time since playback started.
 
 
-Use one instrument on DIN OUT 1. The Atari is the keyboard and primary screen. VGA shows a separate 16-channel monitor and profile details. The 0.8.5 milestone branch retains the previous build.
+Use one instrument on DIN OUT 1. The Atari supplies the keyboard and meters. VGA handles interaction. The 0.8.5 milestone branch retains the previous build.
 
 ## Install
 
-1. Back up your card. Use the matched 0.9.5 disk on a spare card. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
+1. Back up your card. Build the 0.9.7 client and firmware together. Use the resulting disk on a spare card. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
 2. Install the matching Pico 2 W UF2 by USB BOOTSEL with other supplies disconnected. The alternative ATARISIO.UPD is for an already provisioned A/B system only. Do not repartition to try this player. Firmware alone does not install the Atari client.
 3. With equipment off, connect picoMIDI OUT 1 to GAIA MIDI IN and GAIA MIDI OUT to picoMIDI IN. Use DIN, leave OUT 2 unused and turn GAIA Soft Thru off. Listen at the GAIA headphone or audio output. Start at low volume.
 4. Turn the GAIA on first. Start the Pico, then boot BW-DOS with OPTION. Run D2:>MUSIC>VGAGM.COM.
@@ -32,9 +31,10 @@ Use one instrument on DIN OUT 1. The Atari is the keyboard and primary screen. V
 | S / G / D | Scan / manual GAIA / generic GM |
 | R / H | Read GAIA System / cycle the synth channel indicator locally |
 | U | Cycle the local SysEx device ID. A fresh identity reply takes precedence. |
-| Tab or V | Switch between file list and 16 velocity meters |
-| + / - or B / F | Next / previous entry |
-| < / > | Back / forward 14 entries |
+| Tab or V | Switch VGA between Files and Player |
+| Up / Down or - / = or F / B | Previous / next entry |
+| Left / Right or + / * or < / > | Back / forward 14 entries |
+| Space | Select for routing without playing |
 | Return or P | Open folder or play selection |
 | Backspace / L | Parent / refresh root |
 | T | Direct note test when stopped |
@@ -56,4 +56,16 @@ Each CFG uses eight ASCII lines. Use the supplied GAIA.CFG as a reference. The f
 
 Roland's SH-01 Owner's Manual describes 15 GM2 PCM parts plus one synth. The synth RX/TX channel is unavailable for the corresponding GM2 part. Choose an unused channel on the instrument or remap a source with O. R requests the fixed 110-byte System block at 01 00 00 00, checks model, ID, length and checksum, and reads offset 11 hex. This is a read-only request. See SH-01 MIDI Implementation pp. 4, 7–9. No patch dumps are installed.
 
-This is an experimental single-device build. The tests exercise simulated replies, settings recovery, routing, the Atari client and the SMF parser. A physical GAIA and SD write test is still required.
+See also the [profile rack](Profile-rack.md). The tests exercise simulated replies, settings recovery, routing, the Atari client and the SMF parser. A physical GAIA and SD write test is still required.
+
+## How the display works
+
+The Pico keeps two 80 × 30 text pages. Each row stores 80 glyph codes and one colour. A third copy tracks the last displayed cells. The renderer compares the selected page to that copy and updates only changed glyphs in the existing RGB111 framebuffer. A 256-entry lookup expands glyph bits into packed pixels. The pages, comparison copy, padding and lookup use 8,316 bytes of the terminal's 9,600-byte comparison buffer while VGAGM owns VGA. Terminal initialisation invalidates that cache on return.
+
+This is a software redraw into one live framebuffer. It does not wait for vertical blank. Check for visible tearing on hardware. No wiring, video clock, PIO program or DMA channel changes are needed.
+
+Atari sends command $78 on device $6D with the key in AUX1 and $E0 in AUX2. A 40-byte reply starts with ASCII VU, followed by 16 heights (0 to 22) and 22 zero bytes. ESC uses the existing stop acknowledgement. The client paints all bars locally after one transaction. Older row clients get horizontal meters. Firmware 0.9.6 rejects $E0. The compatibility client then starts its embedded original Atari browser. Only the new firmware enables the two VGA pages.
+
+## Bench checks
+
+Start a dense file and repeatedly toggle Tab. Check timing by ear, picture stability, meter decay and highlighted filename. Stop and test page boundaries, parent, empty folders, Space, mute and play. Enter and exit the RD-6 grid. Exit to DOS, run a terminal and reopen VGAGM to check cache ownership.

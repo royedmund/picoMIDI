@@ -19,3 +19,7 @@ void din_slots(int slot,const char *status);
 void gm_control(int c,int busy);
 void gm_row(unsigned row,uint8_t *out);
 void gm_line(unsigned row,unsigned colour,const char *s);
+bool gm_begin(void);
+void gm_file_line(unsigned row,unsigned colour,const char *s);
+void gm_present(bool files);
+void gm_vu(uint8_t *out);

@@ -1,7 +1,9 @@
 ; BW-DOS binary. One SIO read per row. AUX1 carries a key, AUX2 the row.
+.ifndef EMBED_ROWS
 .segment "CODE"
 .word $ffff,$4800,finish-1
 .org $4800
+.endif
 start:
     lda #125
     jsr put
@@ -399,4 +401,6 @@ auxrow: .byte 0
 row: .byte 0
 buf: .res 40,0
 finish:
+.ifndef EMBED_ROWS
 .word $2e0,$2e1,start
+.endif

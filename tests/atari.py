@@ -48,10 +48,6 @@ cpu,m=load('PICOMIDI')
 m[764]=255
 assert run(cpu,0xffff)==list(range(24))
 assert m[0x8000:0x8000+920]==[33]*920
-cpu,m=load('VGAGM')
-m[764]=255
-assert run(cpu,0xffff)==list(range(192,216))
-assert m[0x8000:0x8000+920]==[33]*920
 cpu,m=load('DINLINK')
 cpu.stPushWord(0xbfff)
 assert run(cpu,0xc000)==[128] and m[778]==84
@@ -69,9 +65,56 @@ for text in (b'USB READY',b'USB HOST',b'CHECK USB',b'USB MIDI',b'FOR USB',b'USB 
 assert bytes.fromhex('c944d01fad0160c949d018ad0260c94ed011ad0360c921') in image
 print('PASS: DIN client status checks and display labels')
 
-# Exercise CH, keyboard vector and SIO using the native VGAGM browser rows.
+# Drive the real keyboard vector and SIO, with all channels in one reply.
 cpu,m=load('VGAGM')
 m[764]=255
+m[0xe424:0xe426]=[255,191]
+m[0xc000]=0x60
+def until(pc):
+    for _ in range(40000):
+        if cpu.pc==pc:return
+        cpu.step()
+    raise AssertionError(hex(cpu.pc))
+
+def snapshot(command,levels,key=None):
+    if key is not None:
+        m[764]=key
+        until(0xc000)
+        cpu.a=key
+        m[764]=255
+    until(0xe459)
+    assert m[768:772]==[109,1,120,64]
+    assert m[776:780]==[40,0,command,224]
+    ptr=m[772]+256*m[773]
+    m[ptr:ptr+40]=[86,85]+levels+[0]*22
+    cpu.p&=127
+    cpu.step()
+    for _ in range(40000):
+        if m[cpu.pc:cpu.pc+3]==[0xad,0xfc,2]:break
+        cpu.step()
+    else:raise AssertionError("keyboard poll")
+    for i,h in enumerate(levels):
+        x=0x8000+2+2*i+i//4
+        assert m[x:x+880:40]==[0]*(22-h)+[128]*h
+        assert m[x+880:x+882]==[ord(c)-32 for c in '%02d'%(i+1)]
+m[0x8000:0x8000+960]=[0]*960
+snapshot(63,[22]*16)
+snapshot(127,list(range(16)),127)
+snapshot(86,[0]*16,ord('v'))
+for c in [45,61,43,42,32,155]:snapshot(c,[1]*16,c)
+snapshot(0,[0]*16)
+print('PASS: VGAGM keyboard forwarding and 16 local meters per SIO read')
+
+# Reject the snapshot exactly as the 0.9.6 AUX2 range check does.
+cpu,m=load('VGAGM')
+m[764]=255
+until(0xe459)
+assert m[778:780]==[63,224] and (m[779]&63)>=24
+cpu.y=139
+cpu.p|=128
+cpu.step()
+until(0xe459)
+assert m[778:780]==[63,192]
 m[0xe424:0xe426]=[255,191]
 m[0xc000]=0x60
 def until(pc):

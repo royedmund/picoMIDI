@@ -60,6 +60,7 @@ static bool rd_save(void){
     return true;
 }
 static void rd_hits(unsigned mask,unsigned vel){
+    if(mask&&vel)peak[rd.channel-1]=vel;
     for(int i=0;i<8;i++)if(mask&(1u<<i)){
         din_byte((vel?0x90:0x80)|(rd.channel-1));din_byte(rd_note[i]);din_byte(vel);
     }
@@ -167,8 +168,8 @@ static void rd_key(int c){
     }
     if(!rd_run&&c!='W'&&c!='C'&&c!='T'){rd_step=rd_tick=rd_phase=0;}
 }
-// Atari shows the editor. The VGA grid uses wider, grouped cells.
-static void rd_row(unsigned row,U *out){
+// The RD-6 editor takes over the main VGA page only.
+static void rd_row(unsigned row){
     char s[41]={0},wide[81]={0};
     unsigned slot=rd_slot,step=rd_step;
     RDPattern *p=&rd.pattern[slot];
@@ -190,7 +191,7 @@ static void rd_row(unsigned row,U *out){
     case 20:snprintf(s,41,"%.40s",message);colour=3;break;
     case 21:strcpy(s," CY/CL share the hardware switch");break;
     case 22:strcpy(s,rd_external?" Pick pattern on RD-6 / MIDI sync":" Grid sends notes only / DIN OUT 1");break;
-    case 23:strcpy(s," 0 Return to files    ESC Exit");break;
+    case 23:strcpy(s," 0 Back to VGAGM    ESC Exit");break;
     default:{
         unsigned v=row-4;
         if(v>=9)break;
@@ -210,8 +211,7 @@ static void rd_row(unsigned row,U *out){
     if(!row){
         for(int i=26;i<=28;i++)gm_line(i,7,"");
     }
-    memset(out,32,40);memcpy(out,s,strlen(s));
-    if(row==4+rd_voice)invert(out);
+    if(row)return;
     // Refresh the VGA playhead on every SIO transaction, not once per screen.
     char head[81];
     memset(head,' ',62);head[62]=0;

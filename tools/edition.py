@@ -69,7 +69,7 @@ def curate(out):
                     old=bytes(v+delta for v in a.encode())
                     assert len(a)==len(b) and data.count(old)==1
                     data=data.replace(old,bytes(v+delta for v in b.encode()))
-                for shift in (-32,96):rename('0.7.41','0.9.6 ',shift)
+                for shift in (-32,96):rename('0.7.41','0.9.8 ',shift)
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'
@@ -107,5 +107,5 @@ def curate(out):
     print('PASS clean factory disk',len(expected),'unique files, verified paths and partition contents')
 if __name__=='__main__':
     with patch('bwdos_write.datetime') as clock:
-        clock.now.return_value=datetime(2026,12,28)
+        clock.now.return_value=datetime(2026,12,29)
         curate(Path(sys.argv[1]))

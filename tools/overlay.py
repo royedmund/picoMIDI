@@ -39,6 +39,26 @@ void sio_disk_mount(void){
     edit(main,'        /* Read-only service discovery','#include "dispatch.inc"\n        /* Read-only service discovery')
     edit(main,'reset_block_num(RESET_USBCTRL);','/* UART stays available */')
     edit(main,'while (midi_running() && hcd_port_speed()!=HCD_SPEED_NONE)', 'if (midi_running())')
+    # Validate the actual closed staging file before replacing a known package.
+    # Preserve the original 10 second READY check after this SD read.
+    pc=fw/'pc_files.c'
+    edit(pc,'        // SD flush/close can block.', """        if(updating&&!verify_stage()){
+            if(!failed&&f_unlink(temp)!=FR_OK)failed=true;
+            say("ERR STAGE_CRC\\n");return;
+        }
+        // SD flush/close can block.""")
+    # Only create UPDATE after network opt-in and the live Atari READY check.
+    edit(pc,'            dir="0:/UPDATE/";', """            FRESULT mk=f_mkdir("0:/UPDATE");
+            if(mk!=FR_OK&&mk!=FR_EXIST){say("ERR UPDATE_DIR\\n");return;}
+            dir="0:/UPDATE/";""")
+    edit(pc,'    if(!strcmp(op,"SYNCSTATUS")&&!a)', """    if(!strcmp(op,"UPDSTATUS")&&!a){
+        if(!network_updates)say("UPDATE DISABLED\\n");
+        else say(fw_slot_status());
+        return;
+    }
+    if(!strcmp(op,"SYNCSTATUS")&&!a)""")
+    edit(fw/'fw_update.h','void fw_invalidate_package(void);',
+         'void fw_invalidate_package(void);\nconst char *fw_slot_status(void);')
     sd=fw/'sd_player.c'
     edit(sd,'#include "otg_midi.h"','#include "otg_midi.h"\n#include "din.h"')
     edit(sd,':otg_send(s>>4,s,a,b,false);',':din_event(s,a,b);')
@@ -53,7 +73,7 @@ void sio_disk_mount(void){
     convert(fw)
     from services import extend
     extend(fw,edit)
-    for name in ('terminal','strips'):
+    for name in ('terminal','strips','pages'):
         subprocess.run(['cc','-std=c11','-Wall','-Wextra','-Werror','-fsanitize=undefined',
                         '-I',fw/'wifi',home/'tests'/(name+'.c'),'-o',name],check=True)
         subprocess.run(['./'+name],check=True)
@@ -62,7 +82,7 @@ elif sys.argv[1]=='image':
     out=Path(sys.argv[2])
     subprocess.run([sys.executable,'PICO/tools/build_picoupd.py',out/'PICOUPD.COM'],check=True)
     for name,folder in [('PICOMIDI','MUSIC'),('VGAGM','MUSIC'),('DINLINK','COMMS')]:
-        src=home/'atari'/('PICOMIDI' if name=='VGAGM' else name)
+        src=home/'atari'/name
         obj=out/(name+'.o')
         subprocess.run(['ca65',*(['-D','VGAGM=1'] if name=='VGAGM' else []),str(src)+'.s','-o',obj],check=True)
         subprocess.run(['ld65','-t','none','-o',out/(name+'.COM'),obj],check=True)
@@ -111,8 +131,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=6')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x06\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=8')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x08\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')

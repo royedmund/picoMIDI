@@ -2,7 +2,7 @@
 din_boot_frame(frame[0],frame[1]);
 if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
     sleep_us(1000);
-    if((frame[3]&63)>=24 || fw_busy() || sio_xfer_active() || pc_files_busy() ||
+    if(((frame[3]&63)>=24 && frame[3]!=0xe0) || fw_busy() || sio_xfer_active() || pc_files_busy() ||
        piano_busy() || rx_lease() || mus_owner || gfx_active || sc55_busy(atomic_load(&sc55_state))){
         send_byte(0x4e);continue;
     }
@@ -20,10 +20,16 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
         if(!atomic_compare_exchange_strong(&din_state,&previous,DIN_PLAYING))mp_abort();
     }
     uint8_t data[40];
-    if(gm){if(frame[2]==27){memset(data,0,40);if(previous==DIN_PLAYING)data[0]=1;else din_release();}else gm_row(frame[3]&63,data);}
+    // AUX2 $E0 is an all-channel binary snapshot, outside the row range.
+    if(gm&&frame[2]==27){
+        memset(data,0,40);
+        if(previous==DIN_PLAYING)data[0]=1;
+        else din_release();
+    }else if(frame[3]==0xe0)gm_vu(data);
+    else if(gm)gm_row(frame[3]&63,data);
     else din_row(frame[3]&127,data);
     // Bit 7 selects native screen codes only in the GM bank. Keep ESC binary.
-    if(gm && (frame[3]&128) && frame[2]!=27){
+    if(gm && frame[3]!=0xe0 && (frame[3]&128) && frame[2]!=27){
         for(unsigned i=0;i<40;i++){
             unsigned c=data[i];
             data[i]=c<32?0:c<96?c-32:c;

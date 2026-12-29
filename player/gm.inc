@@ -74,7 +74,6 @@ static bool recall(void){
     return true;
 }
 #include "rack.inc"
-static void invert(U *out);
 #include "rd6.inc"
 static void gm_note(U s,U a,U b){
     unsigned ch=s&15,op=s&240;
@@ -150,6 +149,7 @@ static uint32_t test_due;
 static const U test_ch[]={0,1,9};
 static void tone(bool on){
     unsigned ch=test_ch[test_step-1];
+    if(on)peak[ch]=72;
     send((U[]){(on?144:128)|ch,ch==9?36:60,on?72:0},3);
 }
 static void cancel_test(void){
@@ -199,7 +199,7 @@ static void gm_poll(void){
         if(searching)gm_input(b);
     }
 }
-// Atari uses a cached page. Drawing SIO rows must never rescan a directory.
+// VGA uses a cached page. Drawing SIO rows must never rescan a directory.
 enum { PAGE_ROWS=14 };
 static unsigned folders,page_start,return_to;
 static bool child,limited,list_error,building,playlist,aborted;
@@ -208,8 +208,10 @@ static void queue_cancel(void){
     if(building){U data[40];mp_random_reply(2,data);}
     building=false;
 }
+static bool list_dirty;
 static char page_names[PAGE_ROWS][33],location[33];
 static void show_page(void){
+    list_dirty=true;
     page_start=track?1+((track-1)/PAGE_ROWS)*PAGE_ROWS:1;
     memset(page_names,0,sizeof page_names);
     for(unsigned i=0;i<PAGE_ROWS&&page_start+i<=tracks;i++){
@@ -243,11 +245,12 @@ static void move_list(int step){
     if(n<1)n=step==-1?(int)tracks:1;
     if(n>(int)tracks)n=step==1?1:(int)tracks;
     track=(unsigned)n;
+    list_dirty=true;
     if(track<page_start||track>=page_start+PAGE_ROWS)show_page();
     else strcpy(song,page_names[track-page_start]);
     report("");
 }
-static bool meters;
+static bool files_visible;
 static uint32_t started_ms;
 static unsigned levels[16];
 static const char *instrument(unsigned i){
@@ -280,51 +283,6 @@ static const char *instrument(unsigned i){
     if(dest[i]==10)return "Drum kit";
     return names[patch[i]&127];
 }
-// The existing client already passes bytes >=128 directly to screen RAM.
-static void invert(U *out){
-    for(int i=0;i<40;i++)out[i]=128+(out[i]<96?out[i]-32:out[i]);
-}
-static void atari_view(unsigned row,U *out,const char *state){
-    char s[41]={0};
-    bool highlight=row==0;
-    if(!row)snprintf(s,41," %-10s    %-4s      TAB  %-9s",meters?"CHANNELS":rack?"VGAMULTI":"MIDI FILES",state,meters?"FILES":"CHANNELS");
-    else if(row==1){
-        if(meters)snprintf(s,41," %.32s",song[0]?song:"No song selected");
-        else snprintf(s,41," %s%.32s",child?"/MIDI/":"",location);
-    }else if(row==2){
-        if(meters)strcpy(s," CH  INSTRUMENT      NOTE VELOCITY");
-        else snprintf(s,41," DIR %02u    MID %02u    ITEM %03u/%03u%s",folders%100,(tracks-folders)%100,track%1000,tracks%1000,limited?" MAX":"");
-    }else if(row==23)strcpy(s,playing?" X Stop                      ESC Exit":" T Test     S Scan           ESC Exit");
-    else if(playing&&row==22)snprintf(s,41," DIN 1  TX %u  RX %u  ERR %u",tx_count%1000000,rx_count%1000000,errors%10000);
-    else if(playing&&row==21)snprintf(s,41," %-20.20s   %s",device?device->name:"GENERAL MIDI",automatic?"AUTO":"MANUAL");
-    else if(playing&&row==20){
-        unsigned sec=(now_ms()-started_ms)/1000;
-        snprintf(s,41," %02u:%02u  %.31s",sec/60%100,sec%60,meters?"Elapsed":song);
-    }
-    else if(row==22)strcpy(s,meters?" J/K Select    M Mute    O Map":" -/+ Move    </> Page    BACKSPACE Up");
-    else if(row==21)strcpy(s,meters?(rack?" N Module   Z Split   W Save settings":" I Original route   W Save settings"):" RETURN Open folder or play    L Root");
-    else if(row==20)snprintf(s,41,"%.40s",message);
-    else if(meters&&row<19){
-        unsigned i=row-3;
-        snprintf(s,41," %02u  %-14.14s  ",i+1,instrument(i));
-        if(muted&(1u<<i))strcat(s,"MUTED");
-        else {
-            unsigned len=(levels[i]+6)/7;
-            memset(s+21,'=',len);
-        }
-        highlight=i==cursor;
-    }else if(!meters&&row<3+PAGE_ROWS){
-        unsigned i=row-3,n=page_start+i;
-        if(!tracks&&!i)strcpy(s,list_error?" Cannot read /MIDI. L to retry.":" No MIDI files here. L for /MIDI.");
-        else if(n<=tracks){
-            highlight=track==n;
-            snprintf(s,41,"%c %s %.32s",highlight?'>':' ',n<=folders?"[DIR]":"     ",page_names[i]);
-        }
-    }else if(!meters&&row==18&&tracks>PAGE_ROWS)
-        snprintf(s,41," Page %u of %u",page_start/PAGE_ROWS+1,(tracks+PAGE_ROWS-1)/PAGE_ROWS);
-    memset(out,32,40);memcpy(out,s,strlen(s));
-    if(highlight)invert(out);
-}
 static void queue_tick(bool begin){
     U data[40];mp_random_reply(begin?3:1,data);
     building=data[4]==6;
@@ -338,14 +296,16 @@ static void gm_start(void){
     awaiting=false;
     if(!mp_start()){report("LOAD FAILED / CHECK MIDI FILE");return;}
     for(int i=0;i<16;i++){peak[i]=levels[i]=0;patch[i]=0;}
-    started_ms=now_ms();bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
+    files_visible=false;started_ms=now_ms();bypass=false;gm_stream=true;playing=1;report("PLAYING / X STOP");
 }
 void gm_control(int c,int busy){
     if(rd_open){
         rd_key(c);
         if(c!=27&&c!='?'&&c!=1)return;
     }
-    if(c==127||c=='V'){meters=!meters;return;}
+    // A view change consumes the key, but still service pending loads and
+    // end-of-song transitions just as we would on an idle poll.
+    if(c==127||c=='V'){files_visible=!files_visible;c=0;}
     if(busy){
         if(c=='X'||c==27){aborted=true;mp_stop();report("STOPPING");}
         return;
@@ -379,7 +339,7 @@ void gm_control(int c,int busy){
     }
     if(!session||c=='?'||c==1){
         rack=c==1;model_len=0;device=NULL;memset(target,0,16);
-        rd_load();stop();meters=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
+        rd_load();stop();files_visible=false;session=true;return_to=1;open_list(0,1);gm_scan();return;
     }
     if(c=='T'){
         searching=false;test_step=1;tone(true);test_due=now_ms()+500;
@@ -410,18 +370,28 @@ void gm_control(int c,int busy){
     }
     if(!model_len){choose(gm_key,5,NULL);return;}
     if(advance){remaining--;move_list(1);c='P';}
-    if(rack&&c=='Q'){queue_tick(true);return;}
-    if(rack&&c=='L'&&meters){repeat=!repeat;report(repeat?"LOOP ON / W SAVE":"LOOP OFF / W SAVE");return;}
+    // Keep actions that can change or save a profile on the visible player.
+    if(files_visible&&c&&c<128&&strchr("JKMOINZWHYURE",c)){
+        report("TAB TO PLAYER FOR ROUTING");return;
+    }
+    if(rack&&c=='Q'){files_visible=true;queue_tick(true);return;}
+    if(rack&&c=='L'&&!files_visible){repeat=!repeat;report(repeat?"LOOP ON / W SAVE":"LOOP OFF / W SAVE");return;}
     if(rack&&c=='E'){skip_bad=!skip_bad;report(skip_bad?"SKIP ERRORS ON / W SAVE":"SKIP ERRORS OFF / W SAVE");return;}
+    if((c>=28&&c<=31)||(c>0&&c<128&&strchr("BF-=+*<>",c))||c==126||c==8||c=='L')
+        files_visible=true;
     switch(c){
-    case 'B':case '+':case 29:move_list(1);break;
+    case ' ':
+        if(track>folders){files_visible=false;report("EDIT ROUTES / P PLAY / W SAVE PROFILE");}
+        else report("SELECT A MIDI FILE FIRST");
+        break;
+    case 'B':case '=':case 29:move_list(1);break;
     case 'F':case '-':case 28:move_list(-1);break;
-    case '>':case 31:move_list(PAGE_ROWS);break;
-    case '<':case 30:move_list(-PAGE_ROWS);break;
+    case '*':case '>':case 31:move_list(PAGE_ROWS);break;
+    case '+':case '<':case 30:move_list(-PAGE_ROWS);break;
     case 126:case 8:case 'L':report("ROOT / RETURN OPEN OR PLAY");open_list(0,child?return_to:1);break;
     case 155:case 13:case 'P':
-        if(!track){report("EMPTY / L ROOT");break;}
-        if(track<=folders){return_to=track;report("BACKSPACE UP / RETURN PLAY");open_list(track,1);break;}
+        if(!track){files_visible=true;report("EMPTY / L ROOT");break;}
+        if(track<=folders){files_visible=true;return_to=track;report("BACKSPACE UP / RETURN PLAY");open_list(track,1);break;}
         aborted=false;
         if(!advance)remaining=tracks-track;
         if(!mp_browser_select(track-folders)){report("L REFRESH FILES");break;}
@@ -464,19 +434,18 @@ void gm_control(int c,int busy){
         break;
     }
 }
-void gm_row(unsigned row,U *out){
-    if(rd_open){rd_row(row,out);return;}
+static void main_row(unsigned row){
     char linebuf[81]={0};
     const char *name=device?device->name:"GENERAL MIDI";
     const char *state=building?"MIX":test_step?"TEST":searching?"SCAN":awaiting?"LOAD":playing?"PLAY":"IDLE";
     unsigned col=7;
-    if(row==0||row==8||row==16){
+    if(row==0){
         char stats[81];
         snprintf(stats,sizeof stats,"  DIN     TX %u  RX %u  9x %u  ERR %u  %s",
                  tx_count,rx_count,notes,errors,echo?"ECHO":"");
         gm_line(6,3,stats);
         if(rack){
-            snprintf(stats,sizeof stats,"  Q Shuffle    L Loop (meters) %-3s    E Skip errors %-3s   %s",
+            snprintf(stats,sizeof stats,"  Q Shuffle    L Loop (main)   %-3s    E Skip errors %-3s   %s",
                      repeat?"ON":"OFF",skip_bad?"ON":"OFF",collision()?"SHARED CHANNEL":"");
             gm_line(24,3,stats);
         }else gm_line(24,7,"");
@@ -486,11 +455,9 @@ void gm_row(unsigned row,U *out){
                          "  VGAGM       Single profile   A Multi    0 RD-6");
     }
     if(row<16){
-        unsigned d=dest[row],v=peak[row],p=patch[row];
+        unsigned d=dest[row],v=levels[row],p=patch[row];
         bool drum_route=!rack&&rd.map&&row==9;
         if(drum_route)d=rd.channel;
-        levels[row]=v;
-        if(v)atomic_compare_exchange_strong(&peak[row],&(U){v},v>24?v-24:0);
         bool off=muted&(1u<<row);
         const char *part=drum_route?"RD-6":rack?module_name[target[row]]:off?"MUTED":gaia&&d==synth?"SYNTH":d==10?"DRUMS":"PCM";
         col=row==cursor?3:off?4:d==10?6:7;
@@ -523,5 +490,83 @@ void gm_row(unsigned row,U *out){
         }
         gm_line(y,row==19?3:row==16||row==18?6:7,linebuf);
     }
-    if(row<24)atari_view(row,out,state);
+}
+
+// All names come from show_page(). Neither Tab nor a meter refresh calls FatFs.
+static void files_listing(void){
+    char s[81];
+    gm_file_line(0,6,"  picoMIDI   /   MIDI FILES                                     TAB   Player");
+    snprintf(s,sizeof s,"  %s%.32s",child?"/MIDI/":"",location);
+    gm_file_line(2,7,s);
+    snprintf(s,sizeof s,"  %u folders    %u tracks    Item %u/%u    Page %u/%u%s",
+        folders%100, (tracks-folders)%1000,track%1000,tracks%1000,
+        tracks?(page_start-1)/PAGE_ROWS+1:0,(tracks+PAGE_ROWS-1)/PAGE_ROWS,limited?"  MAX":"");
+    gm_file_line(3,2,s);
+    gm_file_line(5,6,"       NO.    TYPE     NAME");
+    for(unsigned i=0;i<PAGE_ROWS;i++){
+        unsigned n=page_start+i;
+        bool focus=n==track&&track;
+        s[0]=0;
+        if(!tracks&&!i)strcpy(s,list_error?"  Cannot read /MIDI. L to retry":"  No MIDI files here. L for /MIDI");
+        else if(n<=tracks)snprintf(s,sizeof s,"  %c    %03u    %-6s   %.32s",
+            focus?'>':' ',n,n<=folders?"[DIR]":"MIDI",page_names[i]);
+        gm_file_line(6+i,focus?3:n<=folders?6:7,s);
+    }
+}
+static void files_page(void){
+    if(list_dirty){files_listing();list_dirty=false;}
+    gm_file_line(21,3,message);
+    gm_file_line(23,7,playing?"  Playing   X Stop before choosing another file":
+        "  RETURN Open or play    SPACE Select for routing without starting playback");
+    gm_file_line(24,7,"  Up/Down (-/=) Move    Left/Right (+/*) Page     BACKSPACE Parent    L Root");
+    gm_file_line(26,6,"  TAB or V Player       X Stop       ESC Exit");
+    gm_file_line(28,7,"  W saves profile settings. Original MIDI files stay unchanged.");
+}
+
+static void refresh_views(void){
+    // Only the MIDI producer writes new peaks. Decay once per elapsed
+    // interval, independent of page changes or how often SIO polls.
+    static uint32_t decay_ms;
+    unsigned now=now_ms();
+    bool decay=now-decay_ms>=40;
+    if(decay)decay_ms=now;
+    for(unsigned i=0;i<16;i++){
+        U v=peak[i];
+        levels[i]=v;
+        if(decay&&v)atomic_compare_exchange_strong(&peak[i],&v,v>16?v-16:0);
+    }
+    if(!gm_begin())return;
+    gm_line(0,6,rd_open?"  picoMIDI   /   RD-6                                           0   Back":
+                       "  picoMIDI   /   VGAGM                                          TAB   Files");
+    if(rd_open){
+        for(unsigned i=0;i<24;i++)rd_row(i);
+        gm_line(29,7,"");
+    }else{
+        for(unsigned i=0;i<24;i++)main_row(i);
+        unsigned sec=playing?(now-started_ms)/1000:0;
+        char footer[81];
+        snprintf(footer,sizeof footer,"  %02u:%02u     TAB Files    P Play    X Stop    ESC Exit",sec/60%100,sec%60);
+        gm_line(29,6,footer);
+        files_page();
+    }
+    gm_present(files_visible&&!rd_open);
+}
+
+// One 40-byte reply supplies all 16 bar heights. ESC retains its binary
+// acknowledgement in dispatch.inc. Spare bytes are zero for future use.
+void gm_vu(U *out){
+    refresh_views();
+    memset(out,0,40);
+    out[0]='V';out[1]='U';
+    for(unsigned i=0;i<16;i++)out[2+i]=(levels[i]*22+126)/127;
+}
+
+// Legacy C0..D7 clients continue to receive meter rows only.
+void gm_row(unsigned row,U *out){
+    refresh_views();
+    memset(out,32,40);
+    if(row<4||row>=20)return;
+    unsigned ch=row-4;
+    out[1]='0'+(ch+1)/10;out[2]='0'+(ch+1)%10;
+    memset(out+5,128,(levels[ch]*34+126)/127);
 }

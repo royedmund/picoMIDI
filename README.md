@@ -1,12 +1,35 @@
-# picoMIDI 0.9.6 · Atari XE and XEGS
+# picoMIDI · Atari XE and XEGS
 
-[Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
+[Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
-**VGAGM** • Press **0** in single-profile mode while stopped to open the [RD-6 editor](docs/RD6.md). Existing 0.9.5 users can keep their hard disk. Install the 0.9.6 firmware and optionally copy the [fast browser](firmware/0.9.6/VGAGM.COM) to `D2:>MUSIC>VGAGM.COM`.
+## 0.9.8 Wi-Fi update and VGAGM · hardware testing pending
 
-## Install the matched release
+[Setup guide](firmware/0.9.8/README.txt) · [Complete kit](firmware/0.9.8/picoMIDI-WiFi-Setup-098.zip) · [Checksums](firmware/0.9.8/SHA256SUMS.txt)
+
+**Keep the existing FAT32 card and PICOHD.IMG.** A/B slots live on the Pico 2 W's internal flash. Back up your data before changing the layout. Read the PICOUPD line on the VGA startup screen first.
+
+| Startup screen | Next step |
+|---|---|
+| 0.9.7 with PICOUPD READY | Skip USB setup and stage the [0.9.8 trial package](firmware/0.9.8/UPDATE/ATARISIO.UPD). |
+| Ordinary 0.9.6 or 0.9.7 showing OFF / outside A or B | Follow the [one-time procedure](firmware/0.9.8/README.txt). The [partition table](firmware/0.9.8/BOOTSEL/1-TABLE.UF2) changes flash layout. Re-enter BOOTSEL before copying the [0.9.7 starter firmware](firmware/0.9.8/BOOTSEL/2-PICO97.UF2). |
+| 0.9.8 already installed | Wait for a strictly newer package. |
+| Other errors or custom layout | Stop and check the exact slot status before writing anything. |
+
+On a trusted private LAN, start WIFISYNC on the Atari and wait for READY. Use the Wi-Fi File Manager's SD UPDATE destination or run the following from the repository root with Python 3.9 or later.
+
+```powershell
+python .\firmware\0.9.8\Windows\stage.py
+```
+
+After upload succeeds, press SELECT to close sharing. Run PICOUPD on the Atari, check the proposed version and confirm locally. Keep power connected throughout installation. The 0.9.8 firmware adds a slot status query, creation of missing UPDATE folders on authorised uploads and a CRC check of the closed staging file before replacement. For the first transfer from 0.9.7 create UPDATE manually.
+
+**[VGAGM.COM](firmware/0.9.8/Atari/VGAGM.COM)** goes in D2:>MUSIC. With 0.9.7 or 0.9.8 the Atari shows 16 channel meters. Tab switches VGA between Player and Files. Return opens or plays. Space selects for routing without starting playback. The client falls back to the original Atari browser on 0.9.6. [Controls and design](docs/VGAGM.md)
+
+The kit contains the 0.9.7 starter and the 0.9.8 trial. The source on main builds 0.9.8. The [kit](firmware/0.9.8/) includes the same Atari maintenance utilities as the 0.9.6 disk. Host tests and simulated transfers passed. Physical installation, update and rollback still need bench testing.
+
+## Previous matched 0.9.6 release
 
 | File | Use |
 |---|---|
@@ -35,7 +58,7 @@ The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.
 
 ## Use the system
 
-- **MUSIC** — [VGAGM](docs/VGAGM.md) opens the Atari file browser. Tab switches to meters. C selects the [SC-55](docs/SC55.md), T tests DIN and A opens the [profile rack](docs/Profile-rack.md). [VGAMULTI](docs/VGAMULTI.md) retains the classic VGA browser and Atari meters. Use VGAGM on a solo SC-55 because VGAMULTI can disable parts 1 and 10. [Instrument profiles](profiles) · [DIN troubleshooting](docs/DIN-test.md)
+- **MUSIC** — [VGAGM](docs/VGAGM.md) uses the VGA browser in development builds. In 0.9.6 the browser runs on Atari. C selects the [SC-55](docs/SC55.md), T tests DIN and A opens the [profile rack](docs/Profile-rack.md). [VGAMULTI](docs/VGAMULTI.md) retains the classic VGA browser and Atari meters. Use VGAGM on a solo SC-55 because VGAMULTI can disable parts 1 and 10. [Instrument profiles](profiles) · [DIN troubleshooting](docs/DIN-test.md)
 - **TOOLS** — WIFISYNC, PICOUPD, file transfer, Wi-Fi setup and status. Exit transfer mode before using MIDI or a terminal.
 - **COMMS** — TELNET for Atari-only 40 columns. ANSI80, TERM80 and VT200 for VGA. See the [terminal compatibility limits](docs/Distribution.md#terminals).
 - **VGA** — BOXES, VGA8DIAG and [BASIC graphics examples](sdk/README.md). Launch BASIC ON then CAR at BW-DOS.

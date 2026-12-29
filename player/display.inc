@@ -65,13 +65,18 @@ void din_slots(int slot,const char *status){
     for(unsigned i=0;i<60 && status[i];i++)
         cell(23,20+i,status[i]-32,status[0]=='R'?2:3);
 }
-void gm_line(unsigned row,unsigned colour,const char *s){
-    if(din_owner!=DIN_GM){
-        if(din_owner==DIN_BOOT)blank_frame();
-        else if(!vga_start(31))return;
-        din_owner=DIN_GM;
-        banner_coloured(0,"picoMIDI  /  PLAYER","DIN 01",7,4);
-        line(7,2,"      IN    OUT   PART      GM    INSTRUMENT         VELOCITY            LIVE",false);
-    }
-    line(row,colour,s,false);
+#include "pages.inc"
+bool gm_begin(void){
+    if(din_owner==DIN_GM)return true;
+    if(din_owner!=DIN_BOOT&&!vga_start(31))return false;
+    din_owner=DIN_GM;
+    pages_reset();
+    return true;
 }
+void gm_line(unsigned row,unsigned colour,const char *s){
+    page_line(false,row,colour,s);
+}
+void gm_file_line(unsigned row,unsigned colour,const char *s){
+    page_line(true,row,colour,s);
+}
+void gm_present(bool files){page_present(files);}

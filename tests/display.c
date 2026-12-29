@@ -5,7 +5,7 @@
 #include "../player/din.h"
 #define ATARI_FW_MAJOR 0
 #define ATARI_FW_MINOR 9
-#define ATARI_FW_PATCH 4
+#define ATARI_FW_PATCH 7
 
 static bool active;
 static char lines[30][81];
@@ -19,14 +19,27 @@ static void banner_coloured(int row,const char *left,const char *right,int fg,in
 }
 static uint8_t grid[30][80];
 static void cell(int r,int c,int code,int attr){assert((attr||code==128)&&r>=0&&r<30&&c>=0&&c<80);grid[r][c]=code;}
-static void blank_frame(void){memset(grid,0,sizeof grid);}
+static uint32_t pixels[480][80],previous[2400];
+static unsigned rgb111(unsigned x){return x;}
+static unsigned rgb_pin(unsigned x){return x;}
+static unsigned glyph(unsigned c,unsigned y){return (c+y)&255;}
+static unsigned encode8(unsigned x,unsigned mask,unsigned fg,unsigned bg){
+    (void)x;
+    unsigned word=0;
+    for(unsigned k=0;k<8;k++)word|=((mask>>k)&1?fg:bg)<<(3*k);
+    return word;
+}
 static void vga_stop(void){active=false;}
 static bool vga_start(int mode){din_release();assert(mode==31);if(active)return false;active=true;memset(grid,0,sizeof grid);return true;}
 #include "../player/display.inc"
 int main(){
  din_boot();
- assert(active && !strcmp(lines[6],"v0.9.4") && strstr(lines[9],"28 DEC 2026"));
- gm_line(8,7,"GM");assert(din_owner==DIN_GM);din_release();din_boot();
+ assert(active && !strcmp(lines[6],"v0.9.7") && strstr(lines[9],"29 DEC 2026"));
+ assert(gm_begin()&&din_owner==DIN_GM);
+ gm_line(8,7,"GM");gm_file_line(8,3,"FILES");
+ gm_present(false);assert(pixels[128][0]==encode8(0,'G'-32,7,0));
+ gm_present(true);assert(pixels[128][0]==encode8(0,'F'-32,3,0));
+ din_release();din_boot();
  assert(!din_storage(false,false,false));assert(strstr(lines[20],"Mount failed"));
  assert(din_storage(true,true,false));assert(strstr(lines[20],"recovery"));
  assert(din_storage(true,false,false));assert(strstr(lines[20],"SD mounted"));
@@ -41,7 +54,7 @@ int main(){
  assert(din_storage(false,false,true));
  din_boot_frame(0x6d,0x71);
  assert(active && strstr(lines[20],"absent") && strstr(lines[24],"VGA READY"));
- assert(!strcmp(lines[6],"v0.9.4"));
+ assert(!strcmp(lines[6],"v0.9.7"));
  assert(din_owner==DIN_BOOT); // standalone, no Atari attached
  assert(vga_start(31) && din_owner==DIN_FREE);
  din_boot_frame(0x31,0x52);assert(grid[18][61]==0);

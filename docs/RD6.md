@@ -1,6 +1,6 @@
 # VGAGM • Behringer RD-6 • Pico firmware 0.9.6
 
-Use VGAGM in single-profile mode. The existing 0.9.5 native-row VGAGM.COM works. All timing, note translation and bank storage run on the Pico 2 W. The Atari sends keystrokes and displays status. Classic VGAMULTI is unchanged.
+Use VGAGM in single-profile mode. Use the matching VGAGM.COM. All timing, note translation and bank storage run on the Pico 2 W. The Atari sends keystrokes and displays meters. Classic VGAMULTI is unchanged.
 
 ## First sound
 
@@ -38,7 +38,7 @@ These modes do not overlay a pattern onto a playing file. Stop first to switch. 
 | P / X / R | Start from the beginning, stop, continue. Editing can reset the step position. |
 | 0 / Esc | Stop and return to the browser, or stop and exit VGAGM |
 
-The Atari grid uses 1–9, A–F, 0 for steps 1–16. The VGA grid shows decimal positions and a green playhead. Its display refresh depends on SIO. The Pico timer runs independently. After about 2.5 seconds without player polling, the timer releases active hits or sends transport Stop.
+The Atari keeps showing meters. The VGA grid shows decimal positions and a green playhead. Its display refresh depends on SIO. The Pico timer runs independently. After about 2.5 seconds without player polling, the timer releases active hits or sends transport Stop.
 
 W saves all 32 slots, chain limits, tempo, channel and file mapping to alternating /PROFILES/RD6.A and RD6.B records on the physical SD card. The Pico reads each save back and checks it. The next cold launch uses the newest valid record. Clock mode is deliberately not restored on cold boot. Unsaved edits are lost on power-off. These banks are separate from the RD-6 internal memory. No SysEx writes, remote pattern selection, knob automation or live recording are implemented.
 

@@ -35,9 +35,11 @@ static bool bypass;
 static int mp_state(void){return 0;}
 static void mp_directory_refresh(void){}
 static void mp_directory_reply(unsigned n,U *r){memset(r,0,40);r[5]=1;strcpy((char*)r+8,"TEST.MID");}
+static unsigned reads;
 static int inside,largest=1;
 static void mp_browser_reply(unsigned op,unsigned n,U *r){
     memset(r,0,40);
+    reads++;
     if(op==1)inside=0;
     if(op==4)inside=1;
     r[5]=op==3?!inside:inside?largest:1;
@@ -52,7 +54,16 @@ static bool mp_start(void){return true;}
 static void mp_load(void){}
 static void mp_stop(void){}
 static unsigned blocks;
+static char files[30][81],main_text[30][81];
+static bool shown;
+bool gm_begin(void){return true;}
+void gm_present(bool f){shown=f;}
+void gm_file_line(unsigned r,unsigned c,const char *s){
+    assert(r<30&&c<8&&strlen(s)<=80);
+    strcpy(files[r],s);
+}
 void gm_line(unsigned r,unsigned c,const char *s){assert(r<30&&strlen(s)<=80);
+    strcpy(main_text[r],s);
     if(r==9){
         blocks=0;
         for(;*s;s++) if((unsigned char)*s==0xa0) blocks++;
@@ -88,17 +99,20 @@ int main(void){
     assert(generic&&device&&strstr(message,"FALLBACK"));
     gm_control('B',0);gm_control('P',0);assert(gm_stream&&playing);
     U tmp[40];for(int i=0;i<24;i++)gm_row(i,tmp);
-    gm_control(127,1);assert(meters&&gm_stream);
+    unsigned before=reads;
+    gm_control(127,1);assert(files_visible&&gm_stream);
     gm_note(145,60,127);gm_row(1,tmp);gm_row(4,tmp);
-    assert(tmp[21]=='='&&tmp[39]=='=');
-    gm_control('V',1);assert(!meters&&gm_stream);
+    assert(shown&&tmp[1]=='0'&&tmp[2]=='1');
+    gm_vu(tmp);assert(tmp[0]=='V'&&tmp[1]=='U'&&tmp[3]==22);
+    assert(strstr(files[7],"TEST.MID")&&reads==before);
+    gm_control('V',1);assert(!files_visible&&gm_stream);
     for(unsigned v=0;v<=127;v++){
         peak[1]=v;
         gm_row(1,tmp);
         assert(blocks==(v+7)/8);
     }
     puts("PASS: VGA solid blocks for all velocities");
-    puts("PASS: Atari inverse selection and live Tab switch at peak velocity");
+    puts("PASS: VGA selection and live Tab switch at peak velocity");
     gm_control('O',1);assert(dest[0]==1);
     gm_control('X',1);gm_control(0,0);assert(!gm_stream);
     assert(write_file("0:/PROFILES/41/41020000.A","bad",3,false));
@@ -112,15 +126,22 @@ int main(void){
     q[end++]=0x90;q[end++]=0x800;gm_poll();clock_ms+=1010;gm_control(0,0);
     assert(echo&&strstr(message,"ECHO")&&notes==1&&rx_count==8&&errors==1);
     gm_control('L',0);gm_row(3,tmp);
-    assert(tmp[0]==158&&tmp[3]==164&&tmp[39]==128);
+    assert(strstr(files[6],"[DIR]")&&strstr(files[6],"BAND"));
     largest=19;gm_control(155,0);gm_row(3,tmp);
-    assert(child&&tracks==19&&tmp[8]==163);
+    assert(child&&tracks==19&&strstr(files[6],"CHILD.MID"));
     gm_control('>',0);assert(track==15&&page_start==15);
     gm_control('-',0);assert(track==14&&page_start==1);
+    gm_control('=',0);assert(track==15);
+    gm_control('+',0);assert(track==1);
+    gm_control('*',0);assert(track==15);
+    gm_vu(tmp);assert(shown);
+    before=reads;
+    gm_control(' ',0);gm_vu(tmp);
+    assert(!shown&&!playing&&track==15&&reads==before&&strstr(main_text[5],"CHILD.MID"));
     gm_control(126,0);assert(!child&&track==1);
     largest=0;gm_control(155,0);assert(!tracks&&child);
     gm_control(155,0);assert(!playing);
-    gm_control('L',0);gm_control('+',0);gm_control(155,0);assert(playing);
+    gm_control('L',0);gm_control('=',0);gm_control(155,0);assert(playing);
     gm_control('X',1);gm_control(0,0);
     gm_control(27,0);assert(!session);
     gm_control(1,0);gm_control('G',0);assert(rack);
@@ -160,6 +181,7 @@ int main(void){
     for(int i=0;i<125;i++)rd_ms();
     assert(rd_slot==1&&count==9&&!memcmp(wire,(U[]){153,36,127,137,36,0,153,36,127},9));
     for(int i=0;i<24;i++)gm_row(i,tmp);
+    assert(!shown&&strstr(main_text[1],"RD-6"));
     gm_control('X',0);assert(!rd_run&&count==12);
     gm_control('D',0);gm_control('W',0);assert(rd_bank==0);
     gm_control('H',0);gm_control('W',0);assert(rd_bank==1);

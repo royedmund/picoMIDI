@@ -1,6 +1,6 @@
 # Profile rack inside VGAGM
 
-For the first GAIA test, keep the current SD card. Install [firmware](../firmware/0.9.5/atari_sio_updater.uf2) following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
+For the first GAIA test, keep the current SD card. Install the matching development firmware and client following the [DIN test guide](DIN-test.md). Start VGAGM. At idle, A switches modes and scans again. Wait for VGAMULTI on VGA. G selects GAIA if identification times out. T sends three short test notes at low velocity, independent of the selected file and all channel settings.
 
 Launch VGAGM and press A for this interface. Launching VGAMULTI directly opens the classic browser.
 
@@ -10,7 +10,7 @@ Launch VGAGM and press A for this interface. Launching VGAMULTI directly opens t
 
 Preview rendered from the display rows using simulated events and a substitute font.
 
-The Atari starts in the [file browser](VGAGM.md). Press Return to open a folder or play a track. Tab or V toggles the 16-channel visualiser while music continues. X stops. VGA keeps the routing table, instrument names, output channels, DIN traffic and current profile visible in either view. Note velocities reflect MIDI events. They cannot confirm that the instrument produced sound.
+Use Tab or V to toggle the VGA [file browser](VGAGM.md) and player. Return opens a folder or plays a track. Space selects a track for routing. X stops. The Atari keeps showing all 16 velocity meters. Note velocities reflect MIDI events. They cannot confirm that the instrument produced sound.
 
 ## Set up a rig while stopped
 
@@ -23,7 +23,7 @@ The Atari starts in the [file browser](VGAGM.md). Press Return to open a folder 
 | Z | Set the three-module split, retaining mutes |
 | W | Write and read back the current multi-device setup |
 | Q | Build a shuffled queue of up to 14 files across /MIDI, including subfolders. Return plays from the selection. X stops or cancels. |
-| L | In the visualiser, toggle repeat for a track or queue. In the browser, return to the root. |
+| L | On the Player page, toggle repeat for a track or queue. In the browser, return to the root. |
 | E | Toggle skipping failed files when a later entry exists |
 | A | Return to solo mode and rescan. Save first. |
 
