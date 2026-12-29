@@ -81,6 +81,7 @@ static const char *title(void){return titles[s->service-PD_EDITOR];}
 static int clamp(int n,int a,int b){return n<a?a:n>b?b:n;}
 static void message(const char *m){s->msg=m;s->dirty=true;}
 static void checkpoint(void){
+    s->prior=s->track;
     memcpy(other(),song(),sizeof(Song));s->undo=true;s->changed=true;
 }
 static void emit(int st,int a,int b){
@@ -94,13 +95,16 @@ static void emit(int st,int a,int b){
         s->backing|=1u<<(st&15);
         return;
     }
+    if(s->service==PD_TRACK)return;
     if((st>>4)==9&&b){s->bars[beat()?lane(a):(st&15)]=(b+15)/16;s->lastnote=a;}
     if(live()&&(st&15)==s->ch&&(st>>4)==11){
         for(int i=0;i<8;i++)if(a==control_id[i]){s->controls[i]=b;s->dirty=true;}
     }
 }
 // Sustain off and All Notes Off must follow any queued note-ons.
+static void mt_stop(void);
 static void stop(void){
+    if(s->service==PD_TRACK)mt_stop();
     // A performer can press stop while holding a chord. Close each
     // outstanding voice in the exported file as well as on the DIN output.
     if(s->record){
@@ -142,6 +146,8 @@ static void event_out(Event e){
         emit(e.st,e.a,e.b);
     }
 }
+static void setup_view(void);
+#include "track_transport.inc"
 // Advance in microseconds times PPQN. Carry fractional ticks across calls
 // and tempo boundaries. This runs even during the 64-byte SIO reply.
 void studio_tick(void){
@@ -149,11 +155,12 @@ void studio_tick(void){
     // Re-arm interrupt IN while UART0 shifts out PD1. No GUI or SD work here.
     uint64_t usb_now=time_us_64();
     if(usb_now>=s->usb_due){s->usb_due=usb_now+1000;uiPollUSB();}
-    if(s->service>=PD_GUI)return;
+    if(s->service>=PD_GUI&&!tracking())return;
     while(s->head!=s->tail&&uart_is_writable(uart1)){
         uart_putc_raw(uart1,s->fifo[s->tail]);s->tail=(s->tail+1)&511;
     }
     if(s->pending){if(s->head==s->tail){s->pending=0;stop();}return;}
+    if(tracking()){mt_tick(usb_now);return;}
     uint64_t now=time_us_64();Song *a=song();
     if(s->playing||s->record){
         s->remain+=(now-s->last)*a->ppq;s->last=now;
@@ -228,7 +235,7 @@ static void sd_service(void){
     if(op==SD_IDLE)return;
     if(op==SD_LIST)sd_ok=browse(&s->files,sd_page);
     if(op==SD_OPEN)sd_ok=load_song(&s->files,other());
-    if(op==SD_COPY)sd_result=save_song(&s->files,song(),other(),s->name);
+    if(op==SD_COPY)sd_result=tracking()?save_encoded(&s->files,other(),mt_encode(song(),other()->raw),s->name):save_song(&s->files,song(),other(),s->name);
     atomic_store(&sd_operation,SD_IDLE);
 }
 static bool sd_call(unsigned op,int page){
@@ -247,6 +254,9 @@ static void page(int n){
     else if(!s->files.count&&n)page(n-1);
     else message("Return open  /  TAB back  /  + * page");
 }
+static void text(int,int,int,const char *,...);
+static const char *state(void);
+#include "track_ui.inc"
 static void action(int k){
     if(!k)return;
     if(k==127)k=FILES; // Atari K: Tab and SDK Tab
@@ -257,6 +267,9 @@ static void action(int k){
     if(k==29)k='=';
     if(k==30)k='+';
     if(k==31)k='*';
+    if(tracking()&&!s->browser&&k!=FILES&&k!=LOOP){
+        mt_key(k,previous);return;
+    }
     if(k==LOOP){s->loop=!s->loop;return;}
     if(k==MUTE&&!s->record){
         s->mute^=1<<s->ch;emit(176+s->ch,64,0);emit(176+s->ch,123,0);return;
@@ -281,6 +294,11 @@ static void action(int k){
         if(s->changed&&previous!=155){s->confirm=155;message("Return again discards edits");return;}
         s->undo=false;
         if(!sd_call(SD_OPEN,0)){message("Read error, invalid or too large");return;}
+        if(tracking()){
+            if(be16(other()->raw+10)>16){message("More than 16 tracks");return;}
+            uiModal(&s->g);s->bank^=1;strcpy(s->name,l->names[l->index]);
+            mt_reset(true);mt_seek(0);message("Loaded");return;
+        }
         bool filtered=false;
         if(beat()){
             int before=other()->n;
@@ -352,6 +370,7 @@ static void text(int x,int y,int c,const char *fmt,...){
 }
 static const char *state(void){return s->record?"REC":s->playing?"PLAY":"STOP";}
 static void draw(void){
+    if(tracking()){mt_draw();return;}
     Gui *g=&s->g;Song *a=song();g->count=0;
     box(g,0,0,640,480,0);box(g,0,0,640,24,4);
     text(8,4,7,"picoMIDI   /   %s    %s%s",title(),s->name,s->changed?" *":"");
@@ -448,7 +467,13 @@ static void draw(void){
 static void control(uiAction a){
     int k=a.key;
     bool wheel=a.raw.id==UIEVT_MOUSEWHEEL;
-    if(k==FILES_LIST){
+    if(tracking()&&k==MT_LIST){
+        if(wheel)action(a.value>0?'-':'=');
+        else if(!s->record&&!s->playing&&a.y>=0&&a.y<336&&a.x>=0&&a.x<279){
+            s->sel=a.y/21;s->confirm=0;
+            if(a.raw.id==UIEVT_MOUSEBUTTONDOWN&&a.x>=62&&a.x<105)action('M');
+        }
+    }else if(k==FILES_LIST){
         s->confirm=0;
         if(wheel)action(a.value>0?'-':'=');
         else s->files.index=a.value;
@@ -499,7 +524,7 @@ static void present(bool force){
     s->next_frame=now+16667;
     bool mouse=g->mouse.head!=g->mouse.tail;
     if(mouse)pump();
-    unsigned step=s->service>=PD_GUI?0:s->play/s->unit;
+    unsigned step=s->service>=PD_GUI&&!tracking()?0:s->play/s->unit;
     if((s->playing||s->record)&&step!=s->last_step)s->dirty=true;
     s->last_step=step;
     if(!mouse&&!s->dirty&&!s->status_dirty)return;
@@ -524,7 +549,7 @@ static void present(bool force){
 }
 
 static void close_session(void){
-    if(s->service<PD_GUI)stop();
+    if(s->service<PD_GUI||tracking())stop();
     while(s->pending||s->head!=s->tail){
         if(uart_is_writable(uart1)&&s->head!=s->tail){
             uart_putc_raw(uart1,s->fifo[s->tail]);s->tail=(s->tail+1)&511;
@@ -535,7 +560,7 @@ static void close_session(void){
 }
 static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
     unsigned service=id&0xf7;
-    if(service<PD_EDITOR||service>PD_DESK)return false;
+    if(service!=PD_TRACK&&(service<PD_EDITOR||service>PD_DESK))return false;
     if(!s){
         if(key!='?'||!initial)return false;
         s=initial;memset(s,0,sizeof *s);
@@ -616,6 +641,12 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
         if(r==23)strcpy(t," X stop  W save  TAB files  ESC quit");
         pd_init(p,service,r,PD_ACTIVITY);pd_text(p,t,!r||r==3||r==s->sel+4);
         for(int i=0;i<RD_COUNT;i++){p[48+i]=s->bars[i];if(s->bars[i])s->bars[i]--;}
+        return true;
+    }
+    if(tracking()){
+        mt_panel(r,t);
+        pd_init(p,service,r,PD_ACTIVITY);pd_text(p,t,!r||r==3||r==s->sel+4);
+        for(int i=0;i<16;i++){p[48+i]=s->bars[i];if(s->bars[i])s->bars[i]--;}
         return true;
     }
     if(!r)snprintf(t,sizeof t," picoMIDI  /  %s      %s",title(),state());

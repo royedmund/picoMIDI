@@ -74,6 +74,7 @@ def panel_case(name,service,fail=None):
     assert m[88:90]==[0,128] and m[0x8000:0x83c0]==[91]*960
 
 for reason in (None,'sio','row','service'):
+    panel_case("MIDITRAK",240,reason)
     for service,name in enumerate(('MIDIEDIT','MIDIBEAT','MIDILIVE','VGAGUI'),226):
         panel_case(name,service,reason)
-print('PASS four clients, display list, activity, exit, service, row and link errors')
+print('PASS five clients, display list, activity, exit, service, row and link errors')

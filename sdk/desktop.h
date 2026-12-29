@@ -25,8 +25,8 @@ static inline void deskKey(uiDesktop *d,int k){
     if(k==30||k=='+')k=GROUP+(g+4)%5;
     if(k==31||k=='*'||k==127||k==9)k=GROUP+(g+1)%5;
     if(k>=GROUP&&k<GROUP+5)for(i=0;i<APP_COUNT&&apps[i].group!=k-GROUP;i++){}
-    if((k=='-'||k==28)&&i&&apps[i-1].group==g)i--;
-    if((k=='='||k==29)&&i+1<APP_COUNT&&apps[i+1].group==g)i++;
+    if(k=='-'||k==28)for(int j=i-1;j>=0;j--)if(apps[j].group==g){i=j;break;}
+    if(k=='='||k==29)for(int j=i+1;j<APP_COUNT;j++)if(apps[j].group==g){i=j;break;}
     if(i<APP_COUNT)d->index=i;
 }
 static inline void deskPaint(Gui *g,const uiDesktop *d){
@@ -36,7 +36,7 @@ static inline void deskPaint(Gui *g,const uiDesktop *d){
     for(int j=0;j<5;j++)uiButton(g,(Hit){12+124*j,44,118,30,GROUP+j},groups[j],j==app->group?3:6);
     int row=0;
     for(int i=0;i<APP_COUNT;i++)if(apps[i].group==app->group){
-        int y=90+32*row++;
+        int y=83+30*row++;
         uiButton(g,(Hit){12,y,614,29,CHOICE+i},apps[i].name,i==d->index?3:4);
         label(g,148,y+6,i==d->index?0:7,apps[i].help);
     }

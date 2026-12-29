@@ -23,3 +23,5 @@ cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/beat_
 "$tmp/beat"
 cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/desktop.c -o "$tmp/desktop"
 "$tmp/desktop"
+cc -std=c11 -Wall -Wextra -Werror -Itests -Isdk -fsanitize=undefined tests/miditrack.c -o "$tmp/miditrack"
+"$tmp/miditrack"

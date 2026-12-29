@@ -3,6 +3,17 @@
 #include "desktop.h"
 #include "sd_midi.h"
 typedef struct {
+    int channel[16],solo,bpm,grid,source,sync;
+    uint32_t left,right;
+    bool filter,punch,override,waiting;
+} TrackSettings;
+typedef struct {
+    TrackSettings track,prior;
+    uint16_t presets[3];
+    uint8_t held[128];
+    int voices;
+    uint32_t tickPhase;
+
     Song banks[2]; Library files; Gui g; uiDemo demo; uiDesktop desk;
     int pending,lastcmd,bank,service,ch,vel,duration,base,step,pitch,unit,sel,cc,program[16],mute;
     int row,head,tail,idx,tempo,confirm;

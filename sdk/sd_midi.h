@@ -29,8 +29,7 @@ static inline bool load_song(Library *l,Song *next){
     bool ok=n<=MAX_FILE&&f_read(&l->f,next->raw,n,&got)==FR_OK&&got==n;
     return f_close(&l->f)==FR_OK&&ok&&decode(next,got);
 }
-static inline const char *save_song(Library *l,Song *song,Song *scratch,char name[13]){
-    int n=encode(song,scratch->raw);
+static inline const char *save_encoded(Library *l,Song *scratch,int n,char name[13]){
     if(!n)return "Output exceeds 16 KiB";
     FRESULT r=f_mkdir("0:/MIDI");if(r!=FR_OK&&r!=FR_EXIST)return "SD unavailable";
     char path[32];
@@ -53,4 +52,7 @@ static inline const char *save_song(Library *l,Song *song,Song *scratch,char nam
         strcpy(name,path+8);return "Saved and verified";
     }
     return "No free file name";
+}
+static inline const char *save_song(Library *l,Song *song,Song *scratch,char name[13]){
+    return save_encoded(l,scratch,encode(song,scratch->raw),name);
 }

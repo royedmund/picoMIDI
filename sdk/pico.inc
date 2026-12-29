@@ -19,6 +19,7 @@ PD_LIVE = $e4
 PD_GUI = $e5
 PD_DESK = $e6
 PD_PAD = $e7
+PD_TRACK = $f0
 PD_DIN = $a1
 ; Copy the descriptor on every transaction. SIO overwrites DSTATS.
 ; The OS returns negative status on failure. CLD preserves that flag.
