@@ -1,10 +1,12 @@
 # MIDITrack III for picoMIDI · 0.9.16 preview
 
+> **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](../firmware/0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
+
 This is a new Studio implementation of the recording workflow described in the 1986 Hybrid Arts manual. It runs without the original disk or MIDIMate. The Atari handles keys and shows the 16 track meters. The Pico 2 W drives VGA, USB mouse, DIN IN, DIN OUT 1 and the SD card.
 
 ## Install on an existing 0.9.14 or 0.9.15 desktop
 
-Back up the card. Check PICOUPD READY on an existing A/B installation. Use the matching 0.9.16 ATARISIO.UPD in the physical UPDATE directory. End sharing, run PICOUPD, confirm the candidate and verify the version after restart. On 0.9.15 keep your existing Atari applications. On 0.9.14, from the same build's picoMIDI-D2.zip, import **D2/MUSIC/MIDITRAK.COM** and **D2/TOOLS/DESK.COM** into an offline copy of the BW-DOS image. Keep your existing drives. The factory image replaces all four.
+Back up the card. Check PICOUPD READY on an existing A/B installation. Use the matching 0.9.16 ATARISIO.UPD in the physical UPDATE directory. End sharing, run PICOUPD, confirm the candidate and verify the version after restart. On 0.9.15 replace DESK and any damaged applications. On 0.9.14, from the same build's picoMIDI-D2.zip, import **D2/MUSIC/MIDITRAK.COM** and **D2/TOOLS/DESK.COM** into an offline copy of the BW-DOS image. Keep your existing drives. The factory image replaces all four.
 
 Run MIDITRAK or open DESK and choose the last Studio row. Start with a short test on a backup. There has been no physical hardware acceptance test.
 

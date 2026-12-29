@@ -1,5 +1,7 @@
 # Application guide · picoMIDI 0.9.15 preview
 
+> **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](../firmware/0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
+
 ## Update an existing system
 
 Confirm PICOUPD READY and back up the card. Put the matching ATARISIO.UPD in the physical UPDATE directory, exit sharing and run PICOUPD from the Atari. Follow the prompts and keep power on until restart. Check version 0.9.15. If the updater is unavailable, stop here. This update file is for an existing A/B installation.

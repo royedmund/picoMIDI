@@ -1,12 +1,14 @@
 # picoMIDI · Atari XE and XEGS
 
+> **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](firmware/0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
+
 [Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
 ## 0.9.16 · Shared MIDI editing
 
-[Firmware update](firmware/0.9.16/README.md) · [Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The update is firmware-only for the 0.9.15 desktop. Earlier firmware lacks these changes.
+[Firmware update](firmware/0.9.16/README.md) · [Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The desktop also needs the corrected DESK.COM linked above. Earlier firmware lacks these changes.
 
 ## 0.9.15 · MIDITrack development branch
 

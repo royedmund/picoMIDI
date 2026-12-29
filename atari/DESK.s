@@ -29,7 +29,7 @@ start:
     lda #0
     sta $359
     sta $35b
-    lda #8
+    lda #4                   ; read only. BW-DOS opens the executable with AUX1
     sta $35a
     ldx #$10
     jmp $e456

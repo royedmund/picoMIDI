@@ -1,5 +1,7 @@
 # MIDITrack III · 0.9.15 development build
 
+> **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](../0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
+
 [Controls and file limits](../../sdk/MIDITrack.md) · [Build and tests](https://github.com/royedmund/picoMIDI/actions/runs/52472413827) · [SHA256SUMS](SHA256SUMS)
 
 For an existing picoMIDI 0.9.14 A/B desktop, keep your working image and all four drives. These are individual files from the [same source revision](https://github.com/royedmund/picoMIDI/commit/00f4da18a9f55fec4b99e9e38f57dc7f65c5b21b). You do not need a Windows installer.

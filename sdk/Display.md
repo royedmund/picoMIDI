@@ -94,7 +94,7 @@ Start with the volume low. Verify all 16 channel numbers and a known device ID. 
 
 ## Desktop and modal keys
 
-DESK uses Studio service $E6 with phase $08 or $00. On exit flag 4, byte 6 is zero for cancellation or a one-based apps.def ID. Check its range and byte 7 (ID XOR $FF) before using it. The 6502 restores ANTIC and selects a compiled D2 path. It passes the path to BW-DOS via IOCB 1, XIO 40 with AUX1 8. Never execute text from the wire.
+DESK uses Studio service $E6 with phase $08 or $00. On exit flag 4, byte 6 is zero for cancellation or a one-based apps.def ID. Check its range and byte 7 (ID XOR $FF) before using it. The 6502 restores ANTIC and selects a compiled D2 path. It passes the path to BW-DOS via IOCB 1, XIO 40 with AUX1 4 (read only) and AUX2 0 (INIT and RUN). AUX1 8 opens for output and can truncate the selected program. Never execute text from the wire.
 
 The compatibility keypad uses $6D, unit 1, command $78, 64 bytes read, timeout 3, AUX2 $E7 without phase. AUX1 is the application ID or zero to close. Use PICO_PAD, pico_native.pad or BASIC AH=231, AL=ID, GOSUB 8770 after initialisation. See pad.s. Require PD version 1, service $E7 and row zero. Flag zero means poll again. Flag 4 returns a raw CH code 0–63 in byte 6 and its complement in byte 7, or $FF to cancel. Acknowledge with AUX1 zero even on cancellation. Do not interpret a scan code as ATASCII. Firmware retains a click across retries and restores the saved area on close, unrelated bus traffic or 1.5 seconds without polling.
 

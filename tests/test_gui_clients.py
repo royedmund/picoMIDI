@@ -45,9 +45,10 @@ def check(data,app,path=None,bad=False):
         if bad or app>len(paths()):
             assert cpu.pc==0xc000
             return
-        assert cpu.pc==0xe456 and cpu.x==16 and m[850]==40 and m[858:860]==[8,0]
+        assert cpu.pc==0xe456 and cpu.x==16 and m[850]==40 and m[858:860]==[4,0]
         p=m[852]+256*m[853]
         assert bytes(m[p:p+len(path)+1])==path.encode()+b'\x9b'
+        return cpu
     else:
         assert calls==[(app,231),(0,231)],calls
         assert cpu.pc==0xc000 and (cpu.x,cpu.y)==(55,66) and m[768:780]==[0]*12
