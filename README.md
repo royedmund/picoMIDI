@@ -6,7 +6,7 @@ The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pic
 
 ## 0.9.16 · Shared MIDI editing
 
-[Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The update is firmware-only for the 0.9.15 desktop. Earlier firmware lacks these changes.
+[Firmware update](firmware/0.9.16/README.md) · [Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The update is firmware-only for the 0.9.15 desktop. Earlier firmware lacks these changes.
 
 ## 0.9.15 · MIDITrack development branch
 
