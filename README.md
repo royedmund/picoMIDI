@@ -6,7 +6,7 @@ The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pic
 
 ## 0.9.15 · MIDITrack development branch
 
-Run **MIDITRAK** or use **DESK → Studio → MIDITRAK**. [Controls, installation and limits](sdk/MIDITrack.md). Use matching firmware and clients from the same build. The archive below predates MIDITrack.
+Run **MIDITRAK** or use **DESK → Studio → MIDITRAK**. [Update files](firmware/0.9.15/README.md) · [Controls and limits](sdk/MIDITrack.md). Use matching firmware and clients from the same build. The archive below predates MIDITrack.
 
 ## 0.9.14 · VGA desktop preview
 
