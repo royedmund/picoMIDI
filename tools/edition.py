@@ -126,6 +126,7 @@ def curate(out):
                     raise ValueError(f'Unexpected application {folder}/{name}')
                 kit.writestr(f'D2/{folder}/{name}', data)
         kit.write(sdk/'Applications.md','Applications.md')
+        kit.write(sdk/"MIDITrack.md","MIDITrack.md")
         kit.write(out/'MANIFEST.json','MANIFEST.json')
     print('PASS clean factory disk',len(expected),'unique files, verified paths and partition contents')
 if __name__=='__main__':

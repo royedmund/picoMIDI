@@ -23,11 +23,18 @@ static void mt_reset(bool loaded){
     for(int j=0;j<16;j++)if(s->track.channel[j]==-2)s->track.channel[j]=j;
     s->pitch=60;s->loop=false;s->tempo=500000;
     memset(s->bars,0,sizeof s->bars);
+    memset(s->presets,0,sizeof s->presets);
 }
 // Write 16 separate SMF chunks, including empty tracks. Opaque metadata
 // stays in the source bank. save_encoded verifies the spare bank on SD.
 static int mt_encode(Song *a,uint8_t *out){
     TrackSettings *m=&s->track;
+    // A new tempo event must also fit when this file is reopened.
+    if(m->override&&a->n==MAX_EVENTS){
+        bool replaces=false;
+        for(int i=0;i<a->n;i++)if(mt_tempo(a,a->e[i]))replaces=true;
+        if(!replaces)return -1;
+    }
     memcpy(out,"MThd\0\0\0\6\0\1\0\20\0\0",14);
     out[12]=a->ppq>>8;out[13]=a->ppq;
     uint8_t *p=out+14,*end=out+MAX_FILE;
@@ -76,13 +83,14 @@ static void mt_release(void){
             s->held[p]--;s->voices--;
         }
     }
-    if(s->play>song()->end&&s->record)song()->end=s->play;
+    if(s->play>song()->end&&s->record&&!s->track.waiting)song()->end=s->play;
 }
 static void mt_stop(void){
-    if(s->track.sync==1&&(s->record||s->playing))mt_byte(252);
+    if(s->track.sync==1&&(s->record||s->playing||s->voices))mt_byte(252);
     mt_release();s->track.waiting=false;s->record=false;
 }
 static void mt_silence(void){
+    s->monitoring=false;
     for(int c=0;c<16;c++){emit(176+c,64,0);emit(176+c,123,0);}
 }
 static void mt_seek(uint32_t pos){
@@ -109,6 +117,7 @@ static void mt_start(bool rec){
     s->limit=song()->end;
     if(song()->n&&song()->e[song()->n-1].t>s->limit)s->limit=song()->e[song()->n-1].t;
     if(!rec&&!s->limit&&!s->loop){message("Empty song");return;}
+    mt_silence();
     s->record=rec;s->playing=!rec;
     s->last=time_us_64();s->remain=s->tickPhase=0;
     mt_seek(s->loop?m->left:s->cursor);
@@ -120,6 +129,7 @@ static void mt_start(bool rec){
         mt_byte(spp?251:250);
     }
     if(!m->waiting)mt_due();
+    if(s->pending)return;
     message(m->waiting?"Waiting for MIDI Start / Continue":rec?"Recording DIN / X stop":"Playing / X stop");
 }
 static void mt_advance(void){
@@ -155,10 +165,11 @@ static void mt_input(Event e){
     }
     if(s->browser||s->playing||m->waiting||e.st<128)return;
     if(m->filter&&!note(e)&&!off(e))return;
+    if(!s->record&&note(e)){s->dirty=true;s->monitoring=true;}
     int c=m->channel[s->sel];e.st=(e.st&240)|(c<0?s->sel:c);
     e.tr=s->sel;e.t=s->play;
     if(s->record&&(!m->punch||s->play>=m->left)){
-        if(off(e)&&!s->held[e.a])return;
+        if(off(e)&&!s->held[e.a]){emit(e.st,e.a,e.b);return;}
         if(!off(e)&&(song()->n+s->voices+1+note(e)>MAX_EVENTS||s->held[e.a]==255)){
             stop();message("Full - take closed");return;
         }

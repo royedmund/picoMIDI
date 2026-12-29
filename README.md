@@ -4,6 +4,10 @@
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
+## 0.9.15 · MIDITrack development branch
+
+Run **MIDITRAK** or use **DESK → Studio → MIDITRAK**. [Controls, installation and limits](sdk/MIDITrack.md). Use matching firmware and clients from the same build. The archive below predates MIDITrack.
+
 ## 0.9.14 · VGA desktop preview
 
 Run **DESK** from BW-DOS. Select one of five tabs, click an application and choose Open. You can still run each COM directly. [Application controls and installation](sdk/Applications.md) · [GUI development](sdk/VGA-GUI.md) · [Archived releases](firmware/)
@@ -33,7 +37,7 @@ With all power removed, set **IN RX 05, OUT 1 TX 04, OUT 2 TX 08**. Leave the J1
 | VGA | GP10 red, GP11 green, GP12 blue, GP14 VS, GP15 HS |
 | SPI0 SD | GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI |
 
-The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.14. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
+The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.15. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
 
 ## Use the system
 

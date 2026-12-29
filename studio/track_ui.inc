@@ -1,7 +1,26 @@
 // Shared ATASCII and mouse controller. All destructive edits use the spare bank.
-enum { MT_LIST=900 };
+enum { MT_LIST=900, MT_STEPS };
 static int mt_step(void){
     return s->track.grid?clamp(song()->ppq/s->track.grid,1,32767):1;
+}
+// Compute visible cells once per frame, independently of the scanout strips.
+static void mt_overview(void){
+    unsigned unit=mt_step();
+    unsigned pos=s->playing||s->record?s->play:s->cursor;
+    s->pageStart=pos/(16*unit)*(16*unit);
+    memset(s->counts,0,sizeof s->counts);
+    memset(s->accents,0,sizeof s->accents);
+    for(int i=0;i<song()->n;i++){
+        Event e=song()->e[i];
+        if(!note(e))continue;
+        s->counts[e.tr]++;
+        if(e.tr!=s->sel||e.t<s->pageStart)continue;
+        unsigned cell=(e.t-s->pageStart)/unit;
+        if(cell>=16)continue;
+        if(!s->accents[cell]||e.a==s->pitch){
+            s->steps[cell]=e.a;s->accents[cell]=e.b;
+        }
+    }
 }
 static void mt_quantize(void){
     Song *a=song();unsigned grid=mt_step();
@@ -42,6 +61,7 @@ static void mt_key(int k,int previous){
     }
     if(k>='4'&&k<='6'){s->mute=s->presets[k-'4'];mt_silence();return;}
     if(s->playing||s->record){message("X stops transport before editing");return;}
+    if((k=='-'||k=='='||k=='C'||k=='N')&&s->monitoring)mt_silence();
     if(k=='-'){s->sel=clamp(j-1,0,15);return;}
     if(k=='='){s->sel=clamp(j+1,0,15);return;}
     if(k==PLAY||k=='R'){
@@ -59,8 +79,16 @@ static void mt_key(int k,int previous){
         break;
     case 'U':
         if(!s->undo){message("No undo available");break;}
-        s->bank^=1;*m=s->prior;s->undo=false;s->changed=true;message("Edit undone");break;
+        s->bank^=1;*m=s->prior;mt_seek(0);s->undo=false;s->changed=true;message("Edit undone");break;
     case '0':s->cursor=0;break;
+    case '9':case '/':
+        for(int i=0;i<a->n;i++){
+            Event e=a->e[k=='9'?i:a->n-1-i];
+            if(e.tr==j&&note(e)&&(k=='9'?e.t>s->cursor:e.t<s->cursor)){
+                s->cursor=e.t;s->pitch=e.a;s->vel=e.b;return;
+            }
+        }
+        message("No more notes on track");break;
     case '+':s->cursor=s->cursor>=step?s->cursor-step:0;break;
     case '*':if(s->cursor<=MT_END-step)s->cursor+=step;break;
     case 'J':s->cursor=s->cursor>=4u*a->ppq?s->cursor-4u*a->ppq:0;break;
@@ -74,7 +102,7 @@ static void mt_key(int k,int previous){
     case 'A':case 'Z':s->pitch=clamp(s->pitch+(k=='A'?1:-1),0,127);break;
     case 'V':case 'B':s->vel=clamp(s->vel+(k=='V'?4:-4),1,127);break;
     case '<':case '>':case ',':case '.':
-        if(!m->override&&s->changed&&previous!=k){s->confirm=k;message("Repeat for fixed tempo / U undo");break;}
+        if(!m->override&&a->n&&previous!=k){s->confirm=k;message("Repeat for fixed tempo / U undo");break;}
         checkpoint();m->override=true;
         m->bpm=clamp(m->bpm+(k=='<'?-1:k=='>'?1:k==','?-10:10),2,750);
         s->tempo=60000000/m->bpm;break;
@@ -143,16 +171,13 @@ static void mt_draw(void){
             (i==7&&s->loop)||(i==4&&s->playing)?2:i==6?3:6);
         text(10,65,6,"TR  CH  MIX    NOTES   ACTIVITY");
         uiPaintBox(g,(Hit){8,86,279,336,MT_LIST});
-        unsigned count[16]={0};
-        if(!g->strip||g->top<uiScale(g,423))
-            for(int i=0;i<a->n;i++)if(note(a->e[i]))count[a->e[i].tr]++;
         for(int j=0;j<16;j++){
             int y=86+j*21;
             if(s->sel==j)box(g,8,y,279,20,4);
-            text(12,y+2,7,"%02d  %02d  %s   %4u",j+1,m->channel[j]+1,mt_mix(j),count[j]);
+            text(12,y+2,7,"%02d  %02d  %s   %4u",j+1,m->channel[j]+1,mt_mix(j),(unsigned)s->counts[j]);
             uiLevelBar(g,(Hit){194,y+5,83,10,0},s->bars[j],8,j==9?3:2);
         }
-        text(302,65,7,"TICK %9u   IN %9u   OUT %9u",pos,m->left,m->right);
+        text(300,65,7,"T %9u  IN %9u  OUT %9u",pos,m->left,m->right);
         text(302,88,3,"%3d BPM   PPQ %5d    STEP %5d",60000000/s->tempo,a->ppq,mt_step());
         text(302,111,6,"TRACK %02d   NOTE %03d   VELOCITY %03d",s->sel+1,s->pitch,s->vel);
         static const char *labels[]={
@@ -160,17 +185,27 @@ static void mt_draw(void){
             "Bar - J","Bar + K","Grid G","Set IN I","Set OUT O","Punch P",
             "BPM - <","BPM + >","Sync Y","Pitch - Z","Pitch + A","Insert E",
             "Vel - B","Vel + V","Delete D","Down 7","Up T","Quant Q",
-            "Filter F","Merge 8","Undo U","-10 BPM ,","+10 BPM .","Loop L"};
-        static const char keys[]="MSC0+*JKGIOP<>YZAEBVD7TQF8U,.L";
+            "Filter F","Merge 8","Prev /","-10 BPM ,","+10 BPM .","Find 9"};
+        static const char keys[]="MSC0+*JKGIOP<>YZAEBVD7TQF8/,.9";
         for(int i=0;i<30;i++){
             int k=keys[i];
             bool on=(k=='P'&&m->punch)||(k=='F'&&m->filter)||(k=='8'&&m->source>=0)||
                 (k=='L'&&s->loop)||(k=='S'&&m->solo==s->sel)||(k=='M'&&(s->mute&(1<<s->sel)));
             uiButton(g,(Hit){300+i%3*112,138+i/3*28,108,25,k},labels[i],on?2:4);
         }
+        uiPaintBox(g,(Hit){8,426,624,24,MT_STEPS});
+        for(int i=0;i<16;i++){
+            int x=8+39*i;
+            bool here=pos/(unsigned)mt_step()%16==(unsigned)i;
+            box(g,x,426,37,24,here?3:s->accents[i]?6:4);
+            if(s->accents[i]){
+                text(x+6,429,0,"%03d",s->steps[i]);
+                box(g,x,447,37*s->accents[i]/127,3,2);
+            }else text(x+6,429,here?0:7,"---");
+        }
     }
-    text(10,434,3,"%.76s",s->msg);
-    text(10,457,7,"TAB files   W save   SPACE play   R record   X stop   H display   ESC exit");
+    text(10,457,3,"%.48s",s->msg);
+    text(415,457,7,"H display   ESC exit");
 }
 static void mt_panel(int r,char *t){
     if(!r)snprintf(t,48," MIDITrack III   %-4s  %s   %3d BPM",state(),mt_sync(),60000000/s->tempo);

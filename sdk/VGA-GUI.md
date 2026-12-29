@@ -1,4 +1,4 @@
-# picoMIDI VGA GUI and Studio SDK · 0.9.14 preview
+# picoMIDI VGA GUI and Studio SDK · 0.9.15 preview
 
 ## Standard for new applications
 
@@ -101,6 +101,7 @@ Use the [PD1 display contract](Display.md) on device $6D, unit 1, command $78, r
 
 | Service | Decimal | Initial AUX2 | Application |
 |---|---|---|---|
+| $F0 | 240 | $F8 | MIDITRAK |
 | $E6 | 230 | $EE | DESK |
 | $E5 | 229 | $ED | VGAGUI |
 | $E2 | 226 | $EA | MIDIEDIT |
@@ -109,7 +110,7 @@ Use the [PD1 display contract](Display.md) on device $6D, unit 1, command $78, r
 
 Use sdk/panel.inc with STUDIO defined and PD_SERVICE equal to the base ID. PICO_STUDIO buffer,PD_GUI,63,8 emits a constant request. Python generators use pico_native.studio(a,dst,service,key,toggle). In BASIC initialise with GOSUB 8000 once, set SV=229 and AL=63 then GOSUB 8790. Set AL for each subsequent call, including AL=0 for idle. Check ST=1, PD version 1, service, row and flags before reading the buffer at B. Never send commands from a display interrupt. Read flags at B+5. A dirty session responds to Escape with a warning row. Save with W or press Escape again. Exit flag 4 releases the panel.
 
-Only one Studio session may own the display, DIN and card. Stop players and close file transfers first. A busy acquire may NAK. Unsupported firmware may exit directly to DOS. A missing poll for five seconds during an idle bus releases the session and loses unsaved changes. The demo sends no MIDI. It shares the same exclusive ownership gate. Studio uses 60,600 bytes in the existing 64 KiB player union on the tested build host. The lwIP heap budget changes from 18,000 to 15,952 bytes. Test Wi-Fi transfers again after exiting Studio.
+Only one Studio session may own the display, DIN and card. Stop players and close file transfers first. A busy acquire may NAK. Unsupported firmware may exit directly to DOS. A missing poll for five seconds during an idle bus releases the session and loses unsaved changes. The demo sends no MIDI. It shares the same exclusive ownership gate. Studio uses 61,008 bytes in the existing 64 KiB player union on the tested build host. The lwIP heap budget changes from 18,000 to 15,952 bytes. Test Wi-Fi transfers again after exiting Studio.
 
 ## MIDI and direct SD library
 

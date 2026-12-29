@@ -104,7 +104,7 @@ static void emit(int st,int a,int b){
 // Sustain off and All Notes Off must follow any queued note-ons.
 static void mt_stop(void);
 static void stop(void){
-    if(s->service==PD_TRACK)mt_stop();
+    if(s->service==PD_TRACK){mt_stop();s->monitoring=false;}
     // A performer can press stop while holding a chord. Close each
     // outstanding voice in the exported file as well as on the DIN output.
     if(s->record){
@@ -270,6 +270,7 @@ static void action(int k){
     if(tracking()&&!s->browser&&k!=FILES&&k!=LOOP){
         mt_key(k,previous);return;
     }
+    if(tracking()&&k==LOOP&&(s->playing||s->record)){message("Stop before changing loop");return;}
     if(k==LOOP){s->loop=!s->loop;return;}
     if(k==MUTE&&!s->record){
         s->mute^=1<<s->ch;emit(176+s->ch,64,0);emit(176+s->ch,123,0);return;
@@ -295,7 +296,13 @@ static void action(int k){
         s->undo=false;
         if(!sd_call(SD_OPEN,0)){message("Read error, invalid or too large");return;}
         if(tracking()){
-            if(be16(other()->raw+10)>16){message("More than 16 tracks");return;}
+            if(be16(other()->raw+10)>16){
+                // Accept one extra conductor track only if it has no channel data.
+                Song *b=other();bool conductor=be16(b->raw+10)==17;
+                for(int i=0;i<b->n;i++)if(!b->e[i].tr&&b->e[i].st<240)conductor=false;
+                if(!conductor){message("More than 16 tracks");return;}
+                for(int i=0;i<b->n;i++)if(b->e[i].tr)b->e[i].tr--;
+            }
             uiModal(&s->g);s->bank^=1;strcpy(s->name,l->names[l->index]);
             mt_reset(true);mt_seek(0);message("Loaded");return;
         }
@@ -467,9 +474,23 @@ static void draw(void){
 static void control(uiAction a){
     int k=a.key;
     bool wheel=a.raw.id==UIEVT_MOUSEWHEEL;
-    if(tracking()&&k==MT_LIST){
+    if(tracking()&&k==MT_STEPS){
+        if(s->playing||s->record)return;
+        if(wheel)action(a.value>0?'+':'*');
+        else if(a.raw.id==UIEVT_MOUSEBUTTONDOWN&&a.x>=0&&a.x<624){
+            int cell=a.x/39;
+            uint32_t pos=s->pageStart+cell*mt_step();
+            if(pos>MT_END)return;
+            s->cursor=pos;s->confirm=0;
+            if(s->accents[cell]){
+                s->pitch=s->steps[cell];s->vel=s->accents[cell];
+                if(a.raw.params.mouse.changedButton==3)action('D');
+            }else if(a.raw.params.mouse.changedButton==1)action('E');
+        }
+    }else if(tracking()&&k==MT_LIST){
         if(wheel)action(a.value>0?'-':'=');
         else if(!s->record&&!s->playing&&a.y>=0&&a.y<336&&a.x>=0&&a.x<279){
+            if(s->sel!=a.y/21&&s->monitoring)mt_silence();
             s->sel=a.y/21;s->confirm=0;
             if(a.raw.id==UIEVT_MOUSEBUTTONDOWN&&a.x>=62&&a.x<105)action('M');
         }
@@ -533,6 +554,7 @@ static void present(bool force){
     s->dirty=false;
     if(full||s->status_dirty){
         s->status_dirty=false;
+        if(tracking())mt_overview();
         for(int y=full?0:30;y<(full?uiScale(g,480):uiScale(g,50));y+=30){
             g->strip=studio_strip();g->top=y;
             if(!full){

@@ -1,20 +1,22 @@
-# Application guide · picoMIDI 0.9.14 preview
+# Application guide · picoMIDI 0.9.15 preview
 
 ## Update an existing system
 
-Confirm PICOUPD READY and back up the card. Put the matching ATARISIO.UPD in the physical UPDATE directory, exit sharing and run PICOUPD from the Atari. Follow the prompts and keep power on until restart. Check version 0.9.14. If the updater is unavailable, stop here. This update file is for an existing A/B installation.
+Confirm PICOUPD READY and back up the card. Put the matching ATARISIO.UPD in the physical UPDATE directory, exit sharing and run PICOUPD from the Atari. Follow the prompts and keep power on until restart. Check version 0.9.15. If the updater is unavailable, stop here. This update file is for an existing A/B installation.
 
 Back up the working image. Extract the applications archive on the PC. Its D2 folders mirror BW-DOS directories inside PICOHD.IMG. Import the files into the matching directories with your image manager while the image is offline. Copying the folders to the FAT32 root will not update BW-DOS. Keep your own files, drives and profiles. The optional factory image is for a spare card and replaces all four drives if installed over the working image.
+
+See [MIDITrack III controls](MIDITrack.md) for the 16-track sequencer.
 
 ## Using DESK
 
 Run D2:>TOOLS>DESK.COM or type DESK on a factory installation. Use 1–5 or Tab for groups, minus and equals for rows, plus and asterisk for groups, Return to open and Escape to exit. A mouse click selects a row. Open launches it. Confirm REBOOT or DINLINK a second time. Finish any active transfers first. Programs exit to BW-DOS. Run DESK again to choose another.
 
-The factory disk has 45 COM programs including DESK and five BASIC listings. The [catalogue](apps.def) lists the 44 targets in display order.
+The factory disk has 46 COM programs including DESK and five BASIC listings. The [catalogue](apps.def) lists the 45 targets by stable ID.
 
 | Interface | Programs |
 |---|---|
-| Full interactive VGA | DESK, MIDIBEAT, MIDIEDIT, MIDILIVE, VGAGUI |
+| Full interactive VGA | DESK, MIDITRAK, MIDIBEAT, MIDIEDIT, MIDILIVE, VGAGUI |
 | OPTION panel for MIDI and controllers | VGAGM, VGAMULTI, MIDIDEV, MIDIDRUM, MIDIMON, MIDISFX, MIDISONG, MIDISYN, AXIOM, AXREC, AXSTUDIO, PIANO, PIANOTUT, CHORDTUT, SONGTUT |
 | OPTION panel for GAIA | GAIADIAG, GAIADUMP, GAIAEDIT, GAIALIB, GAIASTUD, GAIAVIEW |
 | OPTION panel for communication and diagnostics | PICOBUS, FTP, IPCONFIG, PING, SDCHECK, WIFI, ANSI80, TELNET, TERM80, VT200, VGA8DIAG |
@@ -22,7 +24,7 @@ The factory disk has 45 COM programs including DESK and five BASIC listings. The
 
 Press and release OPTION alone while the foreground program is polling the keyboard. Click one key or Close. Physical keys still work. The panel pauses the foreground loop. Avoid opening it during time-critical recording or terminal traffic. It cannot enter text into OS line editors, replace console switches or approve firmware installation or sharing.
 
-The short MIDI file picker is shared by MIDIBEAT, MIDIEDIT and MIDILIVE. Streaming players, terminals, lesson files, patch libraries and transfer tools retain their own file formats and controls. Do not convert those files through the short sequence editor.
+The short MIDI file picker is shared by MIDITRAK, MIDIBEAT, MIDIEDIT and MIDILIVE. Streaming players, terminals, lesson files, patch libraries and transfer tools retain their own file formats and controls. Do not convert those files through the short sequence editor.
 
 ## Generator integration
 

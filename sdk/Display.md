@@ -1,4 +1,4 @@
-# Pico to Atari display guide · PD1 · picoMIDI 0.9.14
+# Pico to Atari display guide · PD1 · picoMIDI 0.9.15
 
 For new VGA services use [VGA GUI and Studio](VGA-GUI.md), including its phase bit and unsaved-exit rules.
 
@@ -99,3 +99,9 @@ DESK uses Studio service $E6 with phase $08 or $00. On exit flag 4, byte 6 is ze
 The compatibility keypad uses $6D, unit 1, command $78, 64 bytes read, timeout 3, AUX2 $E7 without phase. AUX1 is the application ID or zero to close. Use PICO_PAD, pico_native.pad or BASIC AH=231, AL=ID, GOSUB 8770 after initialisation. See pad.s. Require PD version 1, service $E7 and row zero. Flag zero means poll again. Flag 4 returns a raw CH code 0–63 in byte 6 and its complement in byte 7, or $FF to cancel. Acknowledge with AUX1 zero even on cancellation. Do not interpret a scan code as ATASCII. Firmware retains a click across retries and restores the saved area on close, unrelated bus traffic or 1.5 seconds without polling.
 
 The build adapts selected keyboard reads in the pinned binaries. Reserve 512 bytes at $3800 ($6800 for GAIALIB, GAIASTUD and MIDISYN). Review runtime scratch space and polling sites again when changing the upstream revision. Test the actual COM files with tests/test_gui_clients.py. The emulator stops at CIOV and cannot certify the DOS loader or a physical USB mouse.
+
+## MIDITrack
+
+Use PD_TRACK ($F0) with the Studio protocol. The first read is device $6D, unit 1, command $78, 64 bytes, AUX1 63, AUX2 $F8. Alternate $F0 and $F8 on subsequent calls and repeat the same phase on retries. In ca65 define PD_SERVICE = PD_TRACK and STUDIO = 1 before panel.inc. In BASIC initialise with GOSUB 8000, SQ=0, SV=240, AL=63 and GOSUB 8790. Poll with AL=0 or an ATASCII key. Validate ST=1, PD1, service 240 and row 0–23. Activity bytes 48–63 correspond to tracks. Flag 4 acknowledges exit. Escape can require a second press when dirty.
+
+The existing Studio gate and five-second abandoned-session timeout apply. Never retry an edit with a new phase after a failed reply. On invalid packets restore the display and return to DOS. The release path drains notes and releases USB and DIN. See [controls and limits](MIDITrack.md).

@@ -9,7 +9,9 @@ typedef struct {
 } TrackSettings;
 typedef struct {
     TrackSettings track,prior;
-    uint16_t presets[3];
+    uint16_t presets[3],counts[16];
+    uint8_t steps[16],accents[16];
+    uint32_t pageStart;
     uint8_t held[128];
     int voices;
     uint32_t tickPhase;
@@ -22,7 +24,7 @@ typedef struct {
     uint64_t last,remain,usb_due;
     uint8_t controls[8],slider,lastnote;
     uint8_t fifo[512],bars[16];
-    bool playing,record,dirty,browser,changed,undo,loop;
+    bool monitoring,playing,record,dirty,browser,changed,undo,loop;
     uint16_t backing; // GM channels actually sounded since the last stop
     char name[13];const char *msg;
 } Studio;

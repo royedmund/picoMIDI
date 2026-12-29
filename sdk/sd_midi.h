@@ -30,7 +30,8 @@ static inline bool load_song(Library *l,Song *next){
     return f_close(&l->f)==FR_OK&&ok&&decode(next,got);
 }
 static inline const char *save_encoded(Library *l,Song *scratch,int n,char name[13]){
-    if(!n)return "Output exceeds 16 KiB";
+    if(n<0)return "No event space for tempo";
+    if(!n||n>MAX_FILE)return "Output exceeds 16 KiB";
     FRESULT r=f_mkdir("0:/MIDI");if(r!=FR_OK&&r!=FR_EXIST)return "SD unavailable";
     char path[32];
     for(int i=1;i<=9999;i++){
