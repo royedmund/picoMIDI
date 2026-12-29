@@ -4,6 +4,10 @@
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
+## 0.9.16 · Shared MIDI editing
+
+[Sequencer and drum workflow](sdk/MIDITrack.md). MIDITRAK works with any MIDI receiver on DIN OUT 1. Use MIDIBEAT for RD-6 hits. Studio editors preserve separate format 1 tracks and keep unsupported drum data in saved copies. The update is firmware-only for the 0.9.15 desktop. Earlier firmware lacks these changes.
+
 ## 0.9.15 · MIDITrack development branch
 
 Run **MIDITRAK** or use **DESK → Studio → MIDITRAK**. [Update files](firmware/0.9.15/README.md) · [Controls and limits](sdk/MIDITrack.md). Use matching firmware and clients from the same build. The archive below predates MIDITrack.

@@ -1,12 +1,20 @@
-# MIDITrack III for picoMIDI · 0.9.15 preview
+# MIDITrack III for picoMIDI · 0.9.16 preview
 
 This is a new Studio implementation of the recording workflow described in the 1986 Hybrid Arts manual. It runs without the original disk or MIDIMate. The Atari handles keys and shows the 16 track meters. The Pico 2 W drives VGA, USB mouse, DIN IN, DIN OUT 1 and the SD card.
 
-## Install on an existing 0.9.14 desktop
+## Install on an existing 0.9.14 or 0.9.15 desktop
 
-Back up the card. Check PICOUPD READY on an existing A/B installation. Use the matching 0.9.15 ATARISIO.UPD in the physical UPDATE directory. End sharing, run PICOUPD, confirm the candidate and verify the version after restart. From the same build's picoMIDI-D2.zip, import **D2/MUSIC/MIDITRAK.COM** and **D2/TOOLS/DESK.COM** into an offline copy of the BW-DOS image. Keep your existing drives. The factory image replaces all four.
+Back up the card. Check PICOUPD READY on an existing A/B installation. Use the matching 0.9.16 ATARISIO.UPD in the physical UPDATE directory. End sharing, run PICOUPD, confirm the candidate and verify the version after restart. On 0.9.15 keep your existing Atari applications. On 0.9.14, from the same build's picoMIDI-D2.zip, import **D2/MUSIC/MIDITRAK.COM** and **D2/TOOLS/DESK.COM** into an offline copy of the BW-DOS image. Keep your existing drives. The factory image replaces all four.
 
 Run MIDITRAK or open DESK and choose the last Studio row. Start with a short test on a backup. There has been no physical hardware acceptance test.
+
+## MIDI devices and drum editing
+
+Select any track. Click **! MIDI** or press **!** to cycle through MIDI, SH-01, SC-55, EMT-10 and RD-6 on both displays. Labels last for this session and reset on New or Open. They send no setup messages and impose no note or channel restrictions. Use C to match the receiver channel. All parts share DIN OUT 1. Configure receivers so only the intended instrument listens on each channel.
+
+For the RD-6, use **MIDIBEAT** as the main eight-lane drum editor. MIDIDRUM is the separate clip tool. Start with track 10 on channel 10. Save with W, then open that copy in MIDIBEAT with Tab and Return. Edit a hit, save another copy, then open the newest file in MIDITRAK or MIDIEDIT. Channel 10 note 38 stays 38 even though the RD-6 grid only plays 40 for snare. Other synth parts, controllers, program changes and SysEx remain in the file. Check receiver settings before general playback.
+
+MIDIBEAT and MIDIEDIT operate by channel. New hits go to the first matching note track, preferring kit notes in MIDIBEAT. If multiple tracks share a channel, edit in MIDITRAK for exact track selection. Format 1 preserves separate tracks. New grid songs use format 0 and split by channel when opened in MIDITRAK.
 
 ## First take
 

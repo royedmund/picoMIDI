@@ -3,6 +3,7 @@
 #include "desktop.h"
 #include "sd_midi.h"
 typedef struct {
+    uint8_t device[16];
     int channel[16],solo,bpm,grid,source,sync;
     uint32_t left,right;
     bool filter,punch,override,waiting;

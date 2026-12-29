@@ -2,10 +2,11 @@
 #include "../studio/studio.c"
 static uint8_t packet[64];
 static unsigned phase;
+static unsigned service=PD_TRACK;
 static void key(int k){
     phase^=8;
-    assert(studio_request(PD_TRACK|phase,k,packet));
-    assert(packet[3]==PD_TRACK);
+    assert(studio_request(service|phase,k,packet));
+    assert(packet[3]==service);
 }
 static void din(int st,int a,int b){
     memcpy(input,(uint8_t[]){st==242?3:st>>4,st,a,b},4);
@@ -24,7 +25,7 @@ int main(void){
     click(15,114);assert(s->sel==1);
     click(80,114);assert(s->mute==2);key('M');
     click(550,290);assert(song()->n==2&&s->cursor==6);
-    assert(studio_request(PD_TRACK|phase,0,packet));
+    assert(studio_request(service|phase,0,packet));
     key('0');key('-');key('C');key('A');key(155);
     assert(song()->n==4&&song()->e[1].st==145);
     key('8');key('=');key('8');assert(song()->e[1].tr==1);
@@ -66,5 +67,35 @@ int main(void){
     int n=mt_encode(song(),other()->raw);assert(n>0&&decode(other(),n)&&other()->n==3);
     key('U');assert(s->tempo==500000);
     key(27);key(27);
+    // Exercise real save and open actions across three independent clients.
+    sent=used=corrupt=0;key('?');click(546,115);
+    assert(s->track.device[0]==1);
+    for(int i=2;i<=4;i++){key('!');assert(s->track.device[0]==i);}
+    assert(!s->changed&&!song()->n&&s->track.channel[0]==0);
+    Event events[]={{0,0x90,36,80,0},{0,0x90,64,91,1},{0,0x99,38,77,7},
+        {0,0x99,36,110,7},{0,0xb9,7,55,7},{0,0xc2,9,0,2},
+        {6,0x80,36,0,0},{6,0x80,64,0,1},{6,0x89,38,0,7},{6,0x89,36,0,7}};
+    for(unsigned i=0;i<sizeof events/sizeof *events;i++)insert_event(song(),events[i]);
+    key('W');key(27);
+    service=PD_BEAT;key('?');key(9);key(155);
+    assert(song()->n==10&&find_note()>=0);
+    key('3');key(155);assert(song()->n==12);
+    used=0;key('W');assert(disk[9]==1&&disk[11]==16);key(27);
+    service=PD_EDITOR;key('?');key(9);key(155);assert(song()->n==12);
+    key('>');used=0;key('W');key(27);
+    service=PD_TRACK;key('?');key(9);key(155);
+    assert(song()->n==12&&s->track.channel[7]==9&&s->track.channel[1]==0);
+    events[0].b=84;
+    for(unsigned i=0;i<sizeof events/sizeof *events;i++){
+        int j=0;while(j<song()->n&&memcmp(&events[i],song()->e+j,sizeof(Event)))j++;
+        assert(j<song()->n);
+    }
+    int snare=0;
+    for(int i=0;i<song()->n;i++){
+        Event e=song()->e[i];
+        if(e.st==0x99&&e.a==40&&e.tr==7&&partner(song(),i)>=0)snare++;
+    }
+    assert(snare==1);key(27);
+    puts("PASS device labels and MIDITrack -> MIDIBEAT -> MIDIEDIT -> MIDITrack");
     puts("PASS MIDITrack PD1, mouse, overdub, punch, loop, clock, SMF tracks and limits");
 }

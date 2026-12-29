@@ -2,9 +2,6 @@
 // Keep file track and wire channel independent. -1 preserves mixed channels.
 #define MT_END 0x0fffffffu
 static bool tracking(void){return s->service==PD_TRACK;}
-static bool mt_tempo(Song *a,Event e){
-    return e.st==255 && a->raw[256*e.a+e.b]==81;
-}
 static void mt_reset(bool loaded){
     Song *a=song();
     if(!loaded)a->ppq=24;
@@ -25,49 +22,8 @@ static void mt_reset(bool loaded){
     memset(s->bars,0,sizeof s->bars);
     memset(s->presets,0,sizeof s->presets);
 }
-// Write 16 separate SMF chunks, including empty tracks. Opaque metadata
-// stays in the source bank. save_encoded verifies the spare bank on SD.
 static int mt_encode(Song *a,uint8_t *out){
-    TrackSettings *m=&s->track;
-    // A new tempo event must also fit when this file is reopened.
-    if(m->override&&a->n==MAX_EVENTS){
-        bool replaces=false;
-        for(int i=0;i<a->n;i++)if(mt_tempo(a,a->e[i]))replaces=true;
-        if(!replaces)return -1;
-    }
-    memcpy(out,"MThd\0\0\0\6\0\1\0\20\0\0",14);
-    out[12]=a->ppq>>8;out[13]=a->ppq;
-    uint8_t *p=out+14,*end=out+MAX_FILE;
-    for(int j=0;j<16;j++){
-        if(end-p<16)return 0;
-        memcpy(p,"MTrk\0\0\0\0",8);p+=8;
-        uint8_t *base=p;
-        if(!j&&m->override){
-            int us=60000000/m->bpm;
-            memcpy(p,"\0\xff\x51\3",4);p+=4;
-            *p++=us>>16;*p++=us>>8;*p++=us;
-        }
-        uint32_t last=0;
-        for(int i=0;i<a->n;i++){
-            Event e=a->e[i];
-            if(e.tr!=j||(m->override&&mt_tempo(a,e)))continue;
-            if(end-p<7||e.t<last||e.t>MT_END)return 0;
-            put_delta(&p,e.t-last);last=e.t;*p++=e.st;
-            if(e.st<240){
-                *p++=e.a;if(length_of(e.st)==2)*p++=e.b;
-            }else{
-                uint8_t *start=a->raw+256*e.a+e.b,*q=start+(e.st==255);
-                int n=vlq(&q,a->raw+MAX_FILE);
-                if(n<0||end-p<n+(q-start))return 0;
-                memcpy(p,start,n+(q-start));p+=n+(q-start);
-            }
-        }
-        if(end-p<7)return 0;
-        put_delta(&p,a->end>last?a->end-last:0);
-        *p++=255;*p++=47;*p++=0;
-        base[-2]=(p-base)>>8;base[-1]=p-base;
-    }
-    return p-out;
+    return encode_tracks(a,out,16,s->track.override?s->track.bpm:0);
 }
 static void mt_byte(int b){
     if(((s->head+1)&511)==s->tail){
@@ -98,7 +54,7 @@ static void mt_seek(uint32_t pos){
     s->tempo=60000000/s->track.bpm;
     while(s->idx<a->n&&a->e[s->idx].t<pos){
         Event e=a->e[s->idx++];
-        if(!s->track.override&&mt_tempo(a,e))event_out(e);
+        if(!s->track.override&&sequence_tempo(a,e))event_out(e);
     }
 }
 static void mt_due(void){

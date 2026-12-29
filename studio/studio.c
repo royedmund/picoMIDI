@@ -61,18 +61,25 @@ static bool rd_note(int st,int pitch){
 static bool gm_part(int st){
     return st>=0x80&&st<0xf0&&(st&15)!=RD_CH;
 }
-// Compact the inactive bank only. Keep tempo and other file metadata.
-// Never turn a melodic track into accidental percussion.
-static bool rd_import(Song *a){
-    int n=0;bool hit=false;
+// Channel-based editors place new events alongside existing parts.
+// Prefer a note track over a separate setup track. Never flatten SMF-1.
+static int edit_track(Song *a,int ch){
+    if(!a->raw[9])return 0;
+    int first=-1;uint64_t occupied=0;
     for(int i=0;i<a->n;i++){
         Event e=a->e[i];
-        if(e.st!=255&&!gm_part(e.st)&&!rd_note(e.st,e.a))continue;
-        if(note(e))hit=true;
-        a->e[n++]=e;
+        occupied|=1ull<<e.tr;
+        if(e.st>=240||(e.st&15)!=ch)continue;
+        if(note(e)&&(!beat()||rd_note(e.st,e.a)))return e.tr;
+        if(first<0)first=e.tr;
     }
-    a->n=n;
-    return hit;
+    if(first>=0)return first;
+    int count=be16(a->raw+10);
+    for(int k=0;k<count;k++){
+        int tr=(ch+k)%count;
+        if(!(occupied&(1ull<<tr)))return tr;
+    }
+    return count-1;
 }
 static const uint8_t control_id[]={1,7,10,11,71,72,73,74};
 static const char *controls[]={"Modulation","Volume","Pan","Expression","Resonance","Release","Attack","Cutoff"};
@@ -141,6 +148,8 @@ static void event_out(Event e){
     if(e.st==255){
         uint8_t *p=song()->raw+256*e.a+e.b;
         if(*p++==81){vlq(&p,song()->raw+MAX_FILE);s->tempo=(p[0]<<16)|(p[1]<<8)|p[2];}
+    }else if(beat()&&!gm_part(e.st)&&!rd_note(e.st,e.a)){
+        return; // Retain other kit events on disk only.
     }else if(e.st<240&&!(s->mute&(1<<(e.st&15)))){
         if((e.st>>4)==12)s->program[e.st&15]=e.a;
         emit(e.st,e.a,e.b);
@@ -188,6 +197,7 @@ void studio_tick(void){
         if(live())e.st=(e.st&240)|s->ch;
         if(!s->playing&&!s->browser){event_out(e);if(live())s->dirty=true;}
         if(s->record){
+            e.tr=edit_track(a,e.st&15);
             if(insert_event(a,e)<0){stop();message("Event limit - check take");break;}
             if(e.t>a->end)a->end=e.t;
             s->dirty=true;
@@ -214,8 +224,9 @@ static void grid_edit(bool erase){
     if(a->n>MAX_EVENTS-2){message("Event limit");return;}
     uint32_t t=s->unit*s->step;
     checkpoint();
-    insert_event(a,(Event){t,144+s->ch,s->pitch,s->vel,0});
-    insert_event(a,(Event){t+s->unit*s->duration,128+s->ch,s->pitch,0,0});
+    int tr=edit_track(a,s->ch);
+    insert_event(a,(Event){t,144+s->ch,s->pitch,s->vel,tr});
+    insert_event(a,(Event){t+s->unit*s->duration,128+s->ch,s->pitch,0,tr});
     message("Inserted");
 }
 static void setup_view(void){
@@ -235,7 +246,11 @@ static void sd_service(void){
     if(op==SD_IDLE)return;
     if(op==SD_LIST)sd_ok=browse(&s->files,sd_page);
     if(op==SD_OPEN)sd_ok=load_song(&s->files,other());
-    if(op==SD_COPY)sd_result=tracking()?save_encoded(&s->files,other(),mt_encode(song(),other()->raw),s->name):save_song(&s->files,song(),other(),s->name);
+    if(op==SD_COPY){
+        Song *a=song();uint8_t *out=other()->raw;
+        int n=tracking()?mt_encode(a,out):a->raw[9]?encode_tracks(a,out,be16(a->raw+10),0):encode(a,out);
+        sd_result=save_encoded(&s->files,other(),n,s->name);
+    }
     atomic_store(&sd_operation,SD_IDLE);
 }
 static bool sd_call(unsigned op,int page){
@@ -279,7 +294,7 @@ static void action(int k){
     if(live()&&(k=='<'||k=='>'||k=='V'||k=='F')){
         int j=s->slider,v=clamp(s->controls[j]+(k=='<'||k=='F'?-4:4),0,127);
         emit(176+s->ch,control_id[j],v);
-        if(s->record&&insert_event(a,(Event){s->play,176+s->ch,control_id[j],v,0})<0){
+        if(s->record&&insert_event(a,(Event){s->play,176+s->ch,control_id[j],v,edit_track(a,s->ch)})<0){
             stop();message("Event limit");
         }
         return;
@@ -306,13 +321,9 @@ static void action(int k){
             uiModal(&s->g);s->bank^=1;strcpy(s->name,l->names[l->index]);
             mt_reset(true);mt_seek(0);message("Loaded");return;
         }
-        bool filtered=false;
-        if(beat()){
-            int before=other()->n;
-            if(!rd_import(other())){message("No RD-6 or GM notes");return;}
-            filtered=other()->n!=before;
-        }
-        uiModal(&s->g);s->bank^=1;strcpy(s->name,l->names[l->index]);setup_view();message(filtered?"GM kept / unsupported events skipped":"Loaded");return;
+        // Limit playback in emit(), never discard hidden events on import.
+        uiModal(&s->g);s->bank^=1;strcpy(s->name,l->names[l->index]);setup_view();
+        message(beat()?"RD-6 grid / other events retained":"Loaded");return;
     }
     if(live()&&(k=='E'||k==155||k=='D'||k=='Q'||k=='A'))return;
     if(beat()){
@@ -323,7 +334,7 @@ static void action(int k){
     switch(k){
     case NEW_SONG:
         if(s->changed&&previous!=k){s->confirm=k;message("N again discards edits");break;}
-        a->n=a->end=0;a->ppq=480;setup_view();strcpy(s->name,"UNTITLED");message("New");break;
+        a->n=a->end=0;a->raw[9]=0;a->ppq=480;setup_view();strcpy(s->name,"UNTITLED");message("New");break;
     case SAVE_COPY:{
         s->undo=false;sd_call(SD_COPY,0);const char *result=sd_result;
         if(!strcmp(result,"Saved and verified"))s->changed=false;
@@ -342,7 +353,7 @@ static void action(int k){
         int v=(s->program[s->ch]+(k=='O'?127:1))%128;
         if(a->n==MAX_EVENTS){message("Event limit");break;}
         checkpoint();s->program[s->ch]=v;emit(192+s->ch,v,0);
-        int pos=insert_event(a,(Event){s->step*s->unit,192+s->ch,v,0,0});
+        int pos=insert_event(a,(Event){s->step*s->unit,192+s->ch,v,0,edit_track(a,s->ch)});
         // A patch selected after creating a note must still sound on its attack.
         Event pc=a->e[pos];
         while(pos&&a->e[pos-1].t==pc.t&&note(a->e[pos-1])){
@@ -502,7 +513,7 @@ static void control(uiAction a){
         int j=s->slider=k-SLIDER,id=control_id[j];
         int v=wheel?clamp(s->controls[j]+4*a.value,0,127):a.value;
         emit(176+s->ch,id,v);
-        if(s->record&&insert_event(song(),(Event){s->play,176+s->ch,id,v,0})<0){
+        if(s->record&&insert_event(song(),(Event){s->play,176+s->ch,id,v,edit_track(song(),s->ch)})<0){
             stop();message("Event limit");
         }
     }else if(k==GRID||k==VELOCITY){

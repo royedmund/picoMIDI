@@ -44,6 +44,8 @@ static void mt_quantize(void){
     }
     message("Quantised / U undo");
 }
+// Session labels only. No device-specific messages or automatic channel changes.
+static const char *mt_devices[]={"MIDI","SH-01","SC-55","EMT-10","RD-6"};
 static void mt_key(int k,int previous){
     Song *a=song();TrackSettings *m=&s->track;
     unsigned step=mt_step();
@@ -69,6 +71,10 @@ static void mt_key(int k,int previous){
         mt_start(k=='R');return;
     }
     switch(k){
+    case '!':
+        m->device[j]=(m->device[j]+1)%5;
+        message(m->device[j]==4?"RD-6 grid in MIDIBEAT / use CH 10":"Label only / C changes MIDI channel");
+        break;
     case 'N':
         if(s->changed&&previous!=k){s->confirm=k;message("N again discards edits");break;}
         a->n=a->end=0;mt_reset(false);strcpy(s->name,"UNTITLED");message("New / 24 PPQ");break;
@@ -179,7 +185,9 @@ static void mt_draw(void){
         }
         text(300,65,7,"T %9u  IN %9u  OUT %9u",pos,m->left,m->right);
         text(302,88,3,"%3d BPM   PPQ %5d    STEP %5d",60000000/s->tempo,a->ppq,mt_step());
-        text(302,111,6,"TRACK %02d   NOTE %03d   VELOCITY %03d",s->sel+1,s->pitch,s->vel);
+        text(302,111,6,"TR %02d  NOTE %03d  VEL %03d",s->sel+1,s->pitch,s->vel);
+        char label[16];snprintf(label,sizeof label,"! %s",mt_devices[m->device[s->sel]]);
+        uiButton(g,(Hit){524,107,108,25,'!'},label,6);
         static const char *labels[]={
             "Mute M","Solo S","Channel C","Cue 0","Back +","Next *",
             "Bar - J","Bar + K","Grid G","Set IN I","Set OUT O","Punch P",
@@ -211,10 +219,10 @@ static void mt_panel(int r,char *t){
     if(!r)snprintf(t,48," MIDITrack III   %-4s  %s   %3d BPM",state(),mt_sync(),60000000/s->tempo);
     if(r==1)snprintf(t,48," %-12s %s   %4d / 1536 events",s->name,s->changed?"*":" ",song()->n);
     if(r==2)snprintf(t,48," Tick %9u  Pitch %3d  Vel %3d",s->playing||s->record?s->play:s->cursor,s->pitch,s->vel);
-    if(r==3)strcpy(t," TR   CHANNEL    MIX            LEVEL");
+    if(r==3)strcpy(t," TR  DEVICE  CH  MIX            LEVEL");
     if(r>=4&&r<20){
         int j=r-4;
-        snprintf(t,48,"%c%02d      %02d      %s",s->sel==j?'>':' ',j+1,s->track.channel[j]+1,mt_mix(j));
+        snprintf(t,48,"%c%02d  %-6s  %02d  %s",s->sel==j?'>':' ',j+1,mt_devices[s->track.device[j]],s->track.channel[j]+1,mt_mix(j));
     }
     if(r==20)snprintf(t,48," %.38s",s->msg);
     if(r==21)strcpy(t," - = track   M mute   S solo   C chan");

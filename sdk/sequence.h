@@ -106,3 +106,53 @@ static inline int encode(Song *s,uint8_t out[MAX_FILE]){
     *p++=255;*p++=47;*p++=0;
     int n=p-out;out[20]=(n-22)>>8;out[21]=n-22;return n;
 }
+
+// Keep independent SMF-1 tracks, even when their wire channels match.
+// A zero BPM argument retains the source tempo map.
+static inline bool sequence_tempo(Song *a,Event e){
+    return e.st==255 && a->raw[256*e.a+e.b]==81;
+}
+static inline int encode_tracks(Song *a,uint8_t *out,int tracks,int bpm){
+    if(tracks<1||tracks>64||(bpm&&(bpm<4||bpm>750)))return 0;
+    for(int i=0;i<a->n;i++)if(a->e[i].tr>=tracks)return 0;
+    // A new tempo event must also fit when this file is reopened.
+    if(bpm&&a->n==MAX_EVENTS){
+        bool replaces=false;
+        for(int i=0;i<a->n;i++)if(sequence_tempo(a,a->e[i]))replaces=true;
+        if(!replaces)return -1;
+    }
+    memcpy(out,"MThd\0\0\0\6\0\1\0\20\0\0",14);
+    out[12]=a->ppq>>8;out[13]=a->ppq;
+    uint8_t *p=out+14,*end=out+MAX_FILE;
+    out[11]=tracks;
+    for(int j=0;j<tracks;j++){
+        if(end-p<16)return 0;
+        memcpy(p,"MTrk\0\0\0\0",8);p+=8;
+        uint8_t *base=p;
+        if(!j&&bpm){
+            int us=60000000/bpm;
+            memcpy(p,"\0\xff\x51\3",4);p+=4;
+            *p++=us>>16;*p++=us>>8;*p++=us;
+        }
+        uint32_t last=0;
+        for(int i=0;i<a->n;i++){
+            Event e=a->e[i];
+            if(e.tr!=j||(bpm&&sequence_tempo(a,e)))continue;
+            if(end-p<7||e.t<last||e.t>0x0fffffffu)return 0;
+            put_delta(&p,e.t-last);last=e.t;*p++=e.st;
+            if(e.st<240){
+                *p++=e.a;if(length_of(e.st)==2)*p++=e.b;
+            }else{
+                uint8_t *start=a->raw+256*e.a+e.b,*q=start+(e.st==255);
+                int n=vlq(&q,a->raw+MAX_FILE);
+                if(n<0||end-p<n+(q-start))return 0;
+                memcpy(p,start,n+(q-start));p+=n+(q-start);
+            }
+        }
+        if(end-p<7)return 0;
+        put_delta(&p,a->end>last?a->end-last:0);
+        *p++=255;*p++=47;*p++=0;
+        base[-2]=(p-base)>>8;base[-1]=p-base;
+    }
+    return p-out;
+}

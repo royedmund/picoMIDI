@@ -71,7 +71,7 @@ def curate(out):
                     old=bytes(v+delta for v in a.encode())
                     assert len(a)==len(b) and data.count(old)==1
                     data=data.replace(old,bytes(v+delta for v in b.encode()))
-                for shift in (-32,96):rename('0.7.41','0.9.15',shift)
+                for shift in (-32,96):rename('0.7.41','0.9.16',shift)
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'

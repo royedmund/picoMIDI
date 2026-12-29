@@ -32,7 +32,6 @@ int main(void){
     assert(song()->n==2&&song()->e[0].a==40);
     insert_event(song(),(Event){0,0x90,36,50,0});
     insert_event(song(),(Event){0,0x99,38,80,0});
-    assert(rd_import(song())&&song()->n==3);
     key('M');key(27);key(27);
     assert(!s&&sent%3==0);
     unsigned mask=0;
@@ -44,7 +43,7 @@ int main(void){
     }
     assert(mask==255);
     // A mixed file retains all 15 GM channels, even when a melodic
-    // note happens to share a drum number. Unsupported kit data is lost.
+    // note happens to share a drum number. Unsupported kit data stays silent and editable.
     sent=used=0;key('?');
     for(int c=0;c<16;c++)if(c!=9){
         insert_event(song(),(Event){0,192+c,5,0,0});
@@ -55,10 +54,10 @@ int main(void){
     insert_event(song(),(Event){0,0x99,38,80,0});
     insert_event(song(),(Event){0,0xc9,2,0,0});
     key('W');key('N');key(127);key(155);
-    assert(song()->n==60&&s->ch==9&&find_note()<0);
-    key('1');key(155);assert(song()->n==62);
+    assert(song()->n==62&&s->ch==9&&find_note()<0);
+    key('1');key(155);assert(song()->n==64);
     used=0;key('W');key('N');key(9);key(155);
-    assert(song()->n==62&&find_note()>=0);
+    assert(song()->n==64&&find_note()>=0);
     key('M');key(' ');studio_tick();
     assert(s->backing==0xfdff);
     for(int i=0;i<8;i++)assert(!s->bars[i]);
