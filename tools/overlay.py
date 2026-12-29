@@ -9,6 +9,7 @@ def edit(file,old,new):
     if s.count(old)!=1: raise RuntimeError(f'{p}: expected one {old!r}')
     p.write_text(s.replace(old,new))
 if sys.argv[1]=='firmware':
+    shutil.copy(home/'sdk/pd.h','PICO/sdk/pd.h')
     for f in (home/'player').iterdir(): shutil.copy(f,fw)
     subprocess.run([sys.executable,home/'tools/generate.py',fw/'catalog.h'],check=True)
     edit(fw/'CMakeLists.txt','    native_usb/usb_hcd.c native_usb/midi_desc.c native_usb/otg_midi.c)',
@@ -20,7 +21,7 @@ if sys.argv[1]=='firmware':
 #include "slots.inc"
 static void reject(unsigned e)''')
     main=fw/'sio_update_main.c'
-    edit(main,'int main(void)', '#include "din.h"\nint main(void)')
+    edit(main,'int main(void)', '#include "din.h"\n#include "../sdk/pd.h"\nint main(void)')
     edit(main,'    uart_init(PORT, 19200);','    din_boot();\n    din_init();\n    uart_init(PORT, 19200);')
     disk=fw/'sio_disk.c'
     edit(disk,'void sio_disk_mount(void){','''#include "din.h"
@@ -131,8 +132,8 @@ else:
     edit(script,'        python3 package_xegs.py','        export DIN_OUT="$out"\n        python3 "$DIN_HOME/tools/overlay.py" image "$out"\n        python3 package_xegs.py')
     edit(script,'==18','==22')
     edit(script,'18 applications','22 applications')
-    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=8')
-    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x08\x01')
+    edit(script,'-DATARI_FW_MINOR=7 -DATARI_FW_PATCH=43','-DATARI_FW_MINOR=9 -DATARI_FW_PATCH=9')
+    edit(script,r'ATUP2350\x00\x07\x2b\x01',r'ATUP2350\x00\x09\x09\x01')
     # The Wi-Fi updater needs a trial image. BOOTSEL also works on blank Picos.
     edit(script,'    cp "$b/atari_sio_updater.uf2" "$out/$name/"','')
     edit(script,'(cd "$out" && find','python3 -c "from serial_stage import guides; from pathlib import Path; import sys; guides(Path(sys.argv[1]))" "$out"\n(cd "$out" && find')

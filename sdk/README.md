@@ -1,4 +1,17 @@
-# picoMIDI SDK · 0.9.5
+# picoMIDI SDK · 0.9.9
+
+## Required framework for every new application
+
+Use this SDK whenever the Atari communicates with the Pico. All new applications share the transport. All new Pico-driven Atari panels also use [PD1](Display.md). The service determines the payload, so a disk read or MIDI event upload keeps its own length and meaning.
+
+| Task | Reuse |
+|---|---|
+| Single service request | [pico.inc](pico.inc) service macros or PICO_CALL. Use PICO_TRANSFER for a runtime descriptor. See [DINLINK](../atari/DINLINK.s). |
+| Interactive Atari panel | Start from [panel.s](panel.s) and include [panel.inc](panel.inc). See [VGAGM](../atari/VGAGM.s) for fallback and [PICOMIDI](../atari/PICOMIDI.s) for plain text. |
+| Pico reply | Initialise with pd_init and fill with pd_text from [pd.h](pd.h). See [configuration rows](../player/config.inc) and [dispatch](../player/dispatch.inc). |
+| Atari BASIC | ENTER the current [PICOLIB.LST](PICOLIB.LST) in a fresh workspace. Call 8000 once and 8770 for each PD1 request. Older disk listings lack this entry point. |
+
+A new application using an existing service needs no new command. If you need a new one, add the definition and wrappers to the SDK first. Document direction, length, ownership, timeout, fields, stop behaviour and compatibility. Test both ends. The [display guide](Display.md) includes the memory map, wire format, code examples and bench checklist.
 
 Use the same SIO services from Atari BASIC and ca65. The Pico runs the network, rasterises graphics and schedules MIDI events. The Atari handles user input and its own display. Use one foreground service at a time. Exit transfers and players before testing.
 
@@ -37,6 +50,7 @@ Call GOSUB 8000 once before your first transfer. It allocates PK$ and MC$, sets 
 | 8600 | PICO_SHAPE buf,op | $75 | Write 84 | 0–9 / 0 |
 | 8700 | PICO_MIDI buf,action,gen | $76 | Read 16 | 0 status, 1 open, 2 play, 3 stop, 4 close / generation on play only |
 | 8750 | PICO_LOAD buf,page | $77 | Write 128 | Page 0–5 / 0 |
+| 8770 | pd_run or PICO_TRANSFER | $78 | Read 64 | Key / $E1 GM or $A1 DIN |
 
 For ca65, start with [boxes.s](boxes.s). Macros take compile-time constants or labels. PICO_CALL writes the OS DCB at $0300 for device $6D unit 1, calls SIOV at $E459 and returns status in A with Z set for success. It clobbers A/X/Y, flags and DCB. The OS handles framing and checksum. Do not call from an interrupt or during another SIO request. In the SDK directory build with cc65.
 

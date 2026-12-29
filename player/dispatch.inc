@@ -1,8 +1,9 @@
 // New commands after frame checksum validation, before legacy device handling.
 din_boot_frame(frame[0],frame[1]);
 if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
+    bool panel=frame[3]==PD_GM||frame[3]==PD_DIN;
     sleep_us(1000);
-    if(((frame[3]&63)>=24 && frame[3]!=0xe0) || fw_busy() || sio_xfer_active() || pc_files_busy() ||
+    if(((frame[3]&63)>=24 && !panel && frame[3]!=0xe0) || fw_busy() || sio_xfer_active() || pc_files_busy() ||
        piano_busy() || rx_lease() || mus_owner || gfx_active || sc55_busy(atomic_load(&sc55_state))){
         send_byte(0x4e);continue;
     }
@@ -19,7 +20,26 @@ if(frame[0]==MIDI_DEVICE && frame[1]==0x78){
     if(previous!=DIN_PLAYING && din_playing()){
         if(!atomic_compare_exchange_strong(&din_state,&previous,DIN_PLAYING))mp_abort();
     }
-    uint8_t data[40];
+    uint8_t data[PD_SIZE];
+    if(panel){
+        // The response size is fixed by AUX2, even while closing.
+        if(frame[2]==27){
+            bool waiting=previous==DIN_PLAYING;
+            pd_init(data,frame[3],0,waiting?PD_STOPPING:PD_EXIT);
+            if(!waiting&&gm)din_release();
+        }else if(gm)gm_config(frame[2],data);
+        else{
+            static unsigned line_index;
+            if(frame[2]=='?')line_index=0;
+            uint8_t row[40];
+            din_row(line_index,row);
+            pd_init(data,PD_DIN,line_index,0);
+            pd_text(data,(const char *)row,line_index==0);
+            line_index=(line_index+1)%PD_ROWS;
+        }
+        send_byte(0x43);sleep_us(1000);
+        send_bytes(data,PD_SIZE);send_byte(checksum(data,PD_SIZE));continue;
+    }
     // AUX2 $E0 is an all-channel binary snapshot, outside the row range.
     if(gm&&frame[2]==27){
         memset(data,0,40);

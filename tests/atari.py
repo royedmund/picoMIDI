@@ -28,6 +28,11 @@ def run(cpu,end,limit=150000):
     for _ in range(limit):
         if cpu.pc==end:return rows
         if cpu.pc==0xe459:
+            if m[779]==0xa1:
+                assert m[776:779]==[64,0,63]
+                cpu.p|=128
+                cpu.step()
+                continue
             assert m[768:770]==[109,1] and m[776:778]==[40,0]
             ptr=m[772]+256*m[773]
             assert m[770:772]==[120,64]
@@ -76,6 +81,13 @@ def until(pc):
         cpu.step()
     raise AssertionError(hex(cpu.pc))
 
+def reject_panel():
+    until(0xe459)
+    assert m[776:780]==[64,0,63,225]
+    cpu.p|=128
+    cpu.step()
+reject_panel()
+
 def snapshot(command,levels,key=None):
     if key is not None:
         m[764]=key
@@ -108,6 +120,7 @@ print('PASS: VGAGM keyboard forwarding and 16 local meters per SIO read')
 # Reject the snapshot exactly as the 0.9.6 AUX2 range check does.
 cpu,m=load('VGAGM')
 m[764]=255
+reject_panel()
 until(0xe459)
 assert m[778:780]==[63,224] and (m[779]&63)>=24
 cpu.y=139
@@ -185,3 +198,57 @@ assert reply(0,43,True)==2
 painted()
 assert screen(3)==native(' CH  INSTRUMENT')
 print('PASS: one-read movement, page focus, wrap, folder refresh and meter isolation')
+
+# Simulate OS tick, keyboard and SIO entry points, not video hardware.
+def panel_case(name,service,fail=None):
+    cpu,m=load(name)
+    cpu.stPushWord(0xbfff)
+    m[764]=255
+    m[0xe424:0xe426]=[255,207]
+    m[0xd000]=0x60
+    regs=[0x22f,0x230,0x231,0x2f4,0x2f3,0x26f,0x2c5,0x2c6,0x2c8]
+    for i,r in enumerate(regs):m[r]=42+i
+    m[0x8000:0x83c0]=[91]*960
+    def wait(pc):
+        for t in range(80000):
+            if cpu.pc==pc:return
+            if t%200==0:m[20]=(m[20]+1)&255
+            if cpu.pc==0xd000:
+                cpu.a=m[764]
+                m[764]=255
+            cpu.step()
+        raise AssertionError(hex(cpu.pc))
+    def send(key,y,flags,keyboard=255):
+        wait(0xe459)
+        assert m[768:772]==[109,1,120,64]
+        assert m[776:780]==[64,0,key,service]
+        p=m[772]+256*m[773]
+        m[p:p+64]=[80,68,1,service,y,flags,0,0]+[161]*40+[i%9 for i in range(16)]
+        m[764]=keyboard
+        cpu.p&=127
+        if fail and key==86:
+            if fail=='sio':cpu.p|=128
+            if fail=='row':m[p+4]=24
+            if fail=='service':m[p+3]=0
+        cpu.step()
+    send(63,4,int(service==225),118)
+    wait(0xe459)
+    assert m[0x230:0x232]==[192,99] and m[0x22f]==34
+    assert m[0x63c0:0x63e0]==[112]*3+[66,0,96]+[2]*23+[65,192,99]
+    assert m[0x60a0:0x60c0]==[161]*32
+    for i in range(16):
+        a=0x60c0+i*40
+        n=i%9
+        assert m[a:a+8]==([128]*n+[0]*(8-n) if service==225 else [161 if not i else 0]*8)
+    send(86,20,0,27)
+    if not fail:
+        send(27,0,2)
+        send(27,0,4)
+    wait(0xc000)
+    assert [m[r] for r in regs]==list(range(42,51))
+    assert m[88:90]==[0,128] and m[0x8000:0x83c0]==[91]*960
+
+for reason in (None,'sio','row','service'):
+    panel_case('VGAGM',225,reason)
+    panel_case('PICOMIDI',161,reason)
+print('PASS: PD1 display list, bars, keys, stop, error exits and shadow restoration')

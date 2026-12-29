@@ -1,9 +1,14 @@
-; VGAGM for BW-DOS. The Pico owns all menus. The Atari only needs a
-; snapshot of 16 velocities, even when the VGA file page is visible.
+; VGAGM for BW-DOS. Try configuration plus activity before legacy
+; meters and the original browser. VGA retains both cached pages.
+.include "../sdk/pico.inc"
 .segment "CODE"
 .word $ffff,$4800,finish-1
 .org $4800
 start:
+    jsr pd_run
+    bcs old_vu
+    rts
+old_vu:
     lda #125                ; clear the text screen via the OS
     jsr put
     lda #'?'                ; initialise the solo player once
@@ -24,13 +29,7 @@ loop:
 save:
     sta command
 poll:
-    ldx #11
-copy:
-    lda dcb,x
-    sta $300,x
-    dex
-    bpl copy
-    jsr $e459               ; SIOV reads one 40-byte packet
+    PICO_TRANSFER dcb
     bmi error
     lda command
     cmp #27
@@ -144,5 +143,7 @@ fallback:
 .scope old_client
 .include "PICOMIDI.s"
 .endscope
+PD_SERVICE = PD_GM
+.include "../sdk/panel.inc"
 finish:
 .word $2e0,$2e1,start

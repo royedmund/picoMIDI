@@ -1,10 +1,17 @@
-; BW-DOS binary. One SIO read per row. AUX1 carries a key, AUX2 the row.
+; Use PD1 first. Only the legacy fallback requests rows by number.
 .ifndef EMBED_ROWS
+.include "../sdk/pico.inc"
 .segment "CODE"
 .word $ffff,$4800,finish-1
 .org $4800
 .endif
 start:
+.ifndef EMBED_ROWS
+    jsr pd_run
+    bcs old_din
+    rts
+old_din:
+.endif
     lda #125
     jsr put
     lda #0
@@ -44,13 +51,7 @@ poll:
     ora #192 ; GM row with native ANTIC codes from firmware 0.9.5
     sta auxrow
 .endif
-    ldx #11
-copy:
-    lda dcb,x
-    sta $300,x
-    dex
-    bpl copy
-    jsr $e459
+    PICO_TRANSFER dcb
 .ifdef VGAGM
     bpl success
     jmp error
@@ -400,6 +401,10 @@ auxrow: .byte 0
 .endif
 row: .byte 0
 buf: .res 40,0
+.ifndef EMBED_ROWS
+PD_SERVICE = PD_DIN
+.include "../sdk/panel.inc"
+.endif
 finish:
 .ifndef EMBED_ROWS
 .word $2e0,$2e1,start

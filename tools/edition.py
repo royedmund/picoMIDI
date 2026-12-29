@@ -69,7 +69,7 @@ def curate(out):
                     old=bytes(v+delta for v in a.encode())
                     assert len(a)==len(b) and data.count(old)==1
                     data=data.replace(old,bytes(v+delta for v in b.encode()))
-                for shift in (-32,96):rename('0.7.41','0.9.8 ',shift)
+                for shift in (-32,96):rename('0.7.41','0.9.9 ',shift)
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'
@@ -80,6 +80,9 @@ def curate(out):
     obj.unlink()
     subprocess.run([sys.executable,home/'tests/sdk.py',out/'BOXES.COM'],check=True)
     install('VGA','BOXES.COM',(out/'BOXES.COM').read_bytes())
+    # Keep the display API and its examples together in the release.
+    import shutil
+    shutil.copytree(sdk,out/'SDK'/'picoMIDI',dirs_exist_ok=True)
     lib=(sdk/'basic.txt').read_text()
     install('VGA','PICOLIB.LST',listing(lib))
     for demo in ['MANDEL','SHAPES','NOTE','PROBE']:

@@ -1,15 +1,10 @@
 ; Toggle the isolated MIDI IN -> OUT 2 relay and print its new state.
+.include "../sdk/pico.inc"
 .segment "CODE"
 .word $ffff,$4800,finish-1
 .org $4800
 start:
-    ldx #11
-copy:
-    lda dcb,x
-    sta $300,x
-    dex
-    bpl copy
-    jsr $e459
+    PICO_TRANSFER dcb
     bmi failed
     lda #$9b
     sta buf+39

@@ -94,6 +94,26 @@ int main(void){
     gm_control('G',0);assert(gaia&&unit==19&&synth==2&&muted==2&&dest[0]==2);
     count=0;gm_note(144,50,90);gm_note(145,50,90);gm_note(153,36,70);gm_note(202,22,0);
     assert(count==8&&wire[0]==145&&wire[3]==153&&wire[6]==202);
+    // Decode native cells the same way ANTIC mode 2 displays them.
+    U pd[PD_SIZE];
+    peak[15]=127;
+    for(unsigned i=0;i<24;i++){
+        gm_config(i?0:'?',pd);
+        assert(!memcmp(pd,"PD",2)&&pd[2]==1&&pd[3]==PD_GM&&pd[4]==i);
+        assert(pd[5]==1&&!pd[6]&&!pd[7]);
+        if(!i)assert(pd[63]==8);
+        char line[41]={0};
+        for(unsigned x=0;x<40;x++){
+            unsigned c=pd[8+x]&127;
+            line[x]=c<64?c+32:c;
+        }
+        if(!i)assert(strstr(line,"GAIA"));
+        if(i==1)assert(strstr(line,"ID $13"));
+        if(i==4)assert(strstr(line,"01 02"));
+        if(i==5)assert(strstr(line,"[MUTED]"));
+    }
+    peak[15]=0;
+    puts("PASS: PD1 device, ID, destination, mute and activity");
     gm_control('Y',0);assert(count==14&&wire[12]==3);
     gm_control('S',0);clock_ms=1001;gm_control(0,0);
     assert(generic&&device&&strstr(message,"FALLBACK"));
@@ -147,6 +167,10 @@ int main(void){
     gm_control(1,0);gm_control('G',0);assert(rack);
     for(int i=1;i<TARGETS;i++)assert(module[i]);
     gm_control('Z',0);assert(target[0]==EMT&&target[9]==RD&&target[2]==SC);
+    for(unsigned n=0;n<=13;n++)gm_config(n?0:'?',pd);
+    assert(pd[4]==13);
+    const char *drum="RD-6    ---";
+    for(unsigned n=0;drum[n];n++)assert((pd[PD_TEXT+8+n]&127)==drum[n]-32);
     muted=0;count=0;
     gm_note(192,4,0);gm_note(153,38,80);gm_note(137,38,0);gm_note(146,70,111);
     assert(count==11&&!memcmp(wire,(U[]){192,2,153,40,80,137,40,0,146,70,111},11));

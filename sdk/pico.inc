@@ -11,21 +11,30 @@ PICO_CLIP   = $76
 PICO_EVENTS = $77
 PICO_READ   = $40
 PICO_WRITE  = $80
-.macro PICO_CALL cmd,dir,buffer,size,aux,timeout
-    .local desc,copy,go
-    jmp go
-desc:
-    .byte $6d,1,cmd,dir
-    .word buffer,timeout,size,aux
-go:
+PICO_PANEL = $78
+PD_GM = $e1
+PD_DIN = $a1
+; Copy the descriptor on every transaction. SIO overwrites DSTATS.
+; The OS returns negative status on failure. CLD preserves that flag.
+.macro PICO_TRANSFER descriptor
+    .local copy
     ldx #11
 copy:
-    lda desc,x
+    lda descriptor,x
     sta $300,x
     dex
     bpl copy
     jsr $e459
     cld
+.endmacro
+.macro PICO_CALL cmd,dir,buffer,size,aux,timeout
+    .local desc,go
+    jmp go
+desc:
+    .byte $6d,1,cmd,dir
+    .word buffer,timeout,size,aux
+go:
+    PICO_TRANSFER desc
     lda $303
     cmp #1
 .endmacro

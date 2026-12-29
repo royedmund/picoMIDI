@@ -1,6 +1,6 @@
-# VGAGM 0.9.7 development build
+# VGAGM 0.9.9 development build
 
-The Atari displays 16 vertical MIDI velocity bars at all times. The VGA monitor starts on Player. Press Tab or V to switch to Files and back. You can check both screens during playback. X stops playback before a selection or routing change.
+The Atari shows the active profile, device details, all 16 input and output routes, program names, mute flags and horizontal activity bars. The highlighted row follows J/K. The VGA monitor starts on Player. Press Tab or V to switch to Files and back. You can check both screens during playback. X stops playback before a selection or routing change.
 
 ## Play or prepare a song
 
@@ -12,11 +12,11 @@ The Atari displays 16 vertical MIDI velocity bars at all times. The VGA monitor 
 Open /MIDI on the physical SD card by launching VGAGM. Folders appear first, followed by .MID and .MIDI files in card order. The selector covers /MIDI and one folder level, with up to 64 folders and 64 files per listing subject to the underlying name buffer and directory scan limit. MAX means entries may be missing. Long names are abbreviated on screen. X stops playback before selecting another song or editing routes. The timer shows wall time since playback started.
 
 
-Use one instrument on DIN OUT 1. The Atari supplies the keyboard and meters. VGA handles interaction. The 0.8.5 milestone branch retains the previous build.
+Use one instrument on DIN OUT 1. The Atari supplies the keyboard and instrument panel. VGA handles interaction. The 0.8.5 milestone branch retains the previous build.
 
 ## Install
 
-1. Back up your card. Build the 0.9.7 client and firmware together. Use the resulting disk on a spare card. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
+1. Back up your card. Build the 0.9.9 client and firmware together. On an existing disk copy the new client to D2:>MUSIC. Keep your existing SD extras. Merge the MIDI directory into the physical SD root, outside PICOHD.IMG. Leave the card writable.
 2. Install the matching Pico 2 W UF2 by USB BOOTSEL with other supplies disconnected. The alternative ATARISIO.UPD is for an already provisioned A/B system only. Do not repartition to try this player. Firmware alone does not install the Atari client.
 3. With equipment off, connect picoMIDI OUT 1 to GAIA MIDI IN and GAIA MIDI OUT to picoMIDI IN. Use DIN, leave OUT 2 unused and turn GAIA Soft Thru off. Listen at the GAIA headphone or audio output. Start at low volume.
 4. Turn the GAIA on first. Start the Pico, then boot BW-DOS with OPTION. Run D2:>MUSIC>VGAGM.COM.
@@ -64,7 +64,7 @@ The Pico keeps two 80 × 30 text pages. Each row stores 80 glyph codes and one c
 
 This is a software redraw into one live framebuffer. It does not wait for vertical blank. Check for visible tearing on hardware. No wiring, video clock, PIO program or DMA channel changes are needed.
 
-Atari sends command $78 on device $6D with the key in AUX1 and $E0 in AUX2. A 40-byte reply starts with ASCII VU, followed by 16 heights (0 to 22) and 22 zero bytes. ESC uses the existing stop acknowledgement. The client paints all bars locally after one transaction. Older row clients get horizontal meters. Firmware 0.9.6 rejects $E0. The compatibility client then starts its embedded original Atari browser. Only the new firmware enables the two VGA pages.
+The new [PD1 panel](../sdk/Display.md) requests a 64-byte configuration row and activity via AUX2 $E1. On 0.9.7 and 0.9.8 the client falls back to the older meter protocol. In that mode the Atari sends command $78 on device $6D with the key in AUX1 and $E0 in AUX2. A 40-byte reply starts with ASCII VU, followed by 16 heights (0 to 22) and 22 zero bytes. ESC uses the existing stop acknowledgement. The client paints all bars locally after one transaction. Older row clients get horizontal meters. Firmware 0.9.6 rejects $E0. The compatibility client then starts its embedded original Atari browser. The two VGA pages require 0.9.7 or newer.
 
 ## Bench checks
 

@@ -1,0 +1,91 @@
+# Pico to Atari display guide · PD1 · picoMIDI 0.9.9
+
+## What happens when you mute a channel
+
+With playback stopped, press K to select input 2, then M. The Atari sends the key with its next screen request. The Pico changes its routing state, updates the two VGA views and prepares a 40-character Atari row. The Atari highlights the selected line, shows [MUTED] and keeps the other fifteen meters running. Press M again to undo the change. W saves the profile.
+
+The Pico has no memory or register access to the Atari over SIO. The Atari 6502 requests data and writes its own display RAM. ANTIC fetches the display list and character cells. CTIA or GTIA supplies colours and priority. The Pico drives VGA independently. Switching Player and Files with Tab or V leaves the Atari display list alone.
+
+VGAGM shows the player’s routing decisions. An instrument name can come from a manual profile. PC is the one-based program tracked per input, initially 001. A program change on a shared destination can affect other inputs too. An RD-6 route uses --- because its notes select sounds. Velocity is recent note activity after routing and mute checks. These values cannot establish what patch the receiving synthesizer actually has loaded.
+
+## Shared application contract
+
+Use [pico.inc](pico.inc) for foreground SIO, [panel.inc](panel.inc) for text panels and [pd.h](pd.h) for Pico producers. Keep player-specific choices outside the renderer. VGAGM uses the configuration service. The optional PICOMIDI client uses the same renderer with plain text. DINLINK needs just a single existing transfer. Classic VGAMULTI, terminals, disk operations and other legacy clients keep their own payloads.
+
+1. Build a fresh 12-byte DCB at $0300 for every call. The OS overwrites DSTATS. Use SIOV at $E459 in the main loop, with interrupts and normal OS VBI enabled. Never enter it from a DLI, VBI or a second transaction.
+2. Use device $6D, unit 1, command $78, direction $40 (read), RAM buffer address, timeout 5, unused byte 0, length 64 little-endian, then AUX1 and AUX2. The OS sends the command frame and handles acknowledgement, completion and checksums. The Pico replies only when polled.
+3. AUX1 is 63 (question mark) for startup, zero for idle, or a single ATASCII key. Lowercase letters become uppercase. Tab is 127, Return 155, Escape 27. AUX2 selects $E1 for VGAGM or $A1 for PICOMIDI. Starting a service can acquire MIDI and close Wi-Fi sharing. Stop other foreground services first.
+4. Validate SIO status, signature, version, echoed service, row and flags before using any payload. Never use a received address as a pointer. Copy changed cells only. A poll can update all 16 bars even when its text row belongs to another channel.
+5. On Escape repeat Escape while flag 2 is returned. Flag 4 finishes shutdown. Restore video on error too. A failed read cannot tell you if the Pico already acted on a key. Do not blindly repeat an edit. Check playback if the link fails.
+
+### 64-byte reply
+
+| Offset | Meaning |
+|---|---|
+| 0–1 | ASCII P D ($50 $44) |
+| 2 | Version 1 |
+| 3 | Echo of AUX2 |
+| 4 | Row 0–23 chosen by the producer |
+| 5 | 0 plain, 1 with bars, 2 stopping, 4 closed. Only the last two are valid for Escape |
+| 6–7 | Reserved, send zero |
+| 8–47 | 40 native screen codes, padded with spaces (code 0), no terminator |
+| 48–63 | One fill width per input, 0–8, in channel order. Zero for plain packets |
+
+For printable ASCII 32–95 subtract 32. Keep 96–126. The helper replaces other bytes with a blank. Set bit 7 for inverse. For example, A is $21 and an inverse blank is $80. Avoid PRINT or CIO conversion of native codes.
+
+VGAGM uses rows 0–2 for profile, device details and capabilities. Row 3 labels the columns. Rows 4–19 show inputs 1–16, destinations, parts, programs and instruments. With flag 1 the Atari owns columns 32–39 on these rows. Row 20 expands the selected channel, 21 shows song or rhythm status, 22 shows messages and 23 lists keys. The Pico interleaves priority rows with a continuous sweep so a missed change can recover.
+
+At 19,200 baud with ten serial bits per byte, 64 data bytes alone take 33.3 ms. A 24-row sweep takes at least 0.8 seconds before command, response and software overhead. Text settles progressively. Meters travel every poll. The 60 Hz VGA refresh rate is independent of this link.
+
+## How the 6502 sets up video
+
+The supplied code runs in writable RAM at $4800. Reserve a private 1 KiB window at $6000–$63FF or set PD_SCREEN to another free 1 KiB boundary above the program. Check DOS, BASIC, cartridge and application allocations before moving it. The window is scratch space and its old contents are lost. Keep the prior screen and display list outside it.
+
+| RAM or OS shadow | Hardware | Role |
+|---|---|---|
+| $6000–$63BF | ANTIC screen fetch | 24 rows of 40 bytes. Address = $6000 + 40 × row + column |
+| $63C0–$63DF | ANTIC display list | Three $70 blank instructions, $42 with screen address, 23 more $02 rows, $41 with list address |
+| $022F SDMCTL | $D400 DMACTL | Blank for pointer changes, then $22 for normal width playfield DMA |
+| $0230–$0231 SDLSTL/H | $D402–$D403 DLISTL/H | Low then high address of list |
+| $02F4 CHBAS, $02F3 CHACT | $D409 CHBASE, $D401 CHACTL | OS character set at $E000 and inverse text handling |
+| $026F GPRIOR | $D01B PRIOR | Normal playfield priority |
+| $02C5, $02C6, $02C8 | $D017, $D018, $D01A | Mode 2 text brightness, paper colour and border |
+
+The OS vertical blank routine copies the shadows to video hardware. Direct hardware-only writes would be overwritten. The client waits for RTCLOK low byte $14 to change, switches pointers with playfield DMA off and restores all nine saved bytes on exit. It leaves SAVMSC ($58), the old screen contents and interrupt vectors alone. Avoid concurrent CIO screen output, custom DLIs and disabled VBI. The row and bar loops patch their own absolute indexed operands from a validated 24-entry table. This saves zero page and avoids per-character OS calls. They are neither reentrant nor ROM-safe.
+
+## Reuse in a BW-DOS application
+
+This minimal ca65 client uses VGAGM as its service. The ready-to-build source is [panel.s](panel.s). Carry set on return means the initial exchange failed. The production VGAGM tries the previous $E0 meters and then the $C0–$D7 browser only at startup. Older clients still request 40 bytes.
+
+    .include "pico.inc"
+    .segment "CODE"
+    .word $ffff,$4800,finish-1
+    .org $4800
+    start:
+        jsr pd_run
+        rts
+    PD_SERVICE = PD_GM
+    .include "panel.inc"
+    finish:
+    .word $02e0,$02e1,start
+
+Build from the SDK directory.
+
+    ca65 panel.s -o panel.o
+    ld65 -t none -o PANEL.COM panel.o
+
+In BASIC use the updated PICOLIB.LST. This short example reads the first row number, then closes the service. It does not reserve the assembler screen or write into BASIC memory outside its packet.
+
+    10 GOSUB 8000:AL=63
+    20 AH=225:GOSUB 8770:IF ST<>1 THEN END
+    30 IF PEEK(B)<>80 OR PEEK(B+1)<>68 OR PEEK(B+2)<>1 OR PEEK(B+3)<>225 THEN END
+    40 IF PEEK(B+4)>23 THEN END
+    50 IF PEEK(B+5)=4 THEN END
+    60 IF PEEK(B+5)<2 THEN PRINT "ROW ";PEEK(B+4)
+    70 AL=27:GOTO 20
+
+For a new service allocate an unused AUX2 outside the legacy row ranges, register it in both SDK headers and explicitly dispatch it in player/dispatch.inc. Choose the correct owner before calling a controller. Bit 6 currently selects the GM controller. Do not let an unrelated service fall through to either MIDI controller. Initialise all 64 bytes with pd_init, use pd_text, supply bounded bar widths and implement stop acknowledgements. Add a host fixture and exercise the actual COM in tests/atari.py. Keep old sizes and command meanings stable.
+
+## Bench check
+
+Start with the volume low. Verify all 16 channel numbers and a known device ID. Change a destination with O while stopped and undo it. Play a local file, switch VGA pages repeatedly and check the meters. Stop with X, exit with Escape and verify DOS colours and text. Reopen VGAGM. Check both PAL and NTSC when available. Emulated OS calls cannot verify physical SIO timing, display geometry or MIDI output.

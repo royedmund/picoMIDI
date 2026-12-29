@@ -4,7 +4,15 @@
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
-## 0.9.8 Wi-Fi update and VGAGM · hardware testing pending
+## 0.9.9 development build · Atari instrument panel
+
+[Installation and checksums](firmware/0.9.9/README.md) · [VGAGMFIX.COM](firmware/0.9.9/Atari/VGAGMFIX.COM) · [A/B update](firmware/0.9.9/UPDATE/ATARISIO.UPD) · [Standalone UF2](firmware/0.9.9/BOOTSEL/picoMIDI-0.9.9-pico2w.uf2)
+
+The Atari shows the active profile, all 16 channel routes, instruments, mute state and activity while VGA retains Player and Files. The two displays have been observed together during playback on real hardware. [Player controls](docs/VGAGM.md)
+
+**All new applications must use the [shared SDK](sdk/README.md)** for Atari–Pico communication and [PD1](sdk/Display.md) for Pico-driven Atari panels. Existing clients retain their original protocols.
+
+## Previous 0.9.8 Wi-Fi update and VGAGM
 
 [Setup guide](firmware/0.9.8/README.txt) · [Complete kit](firmware/0.9.8/picoMIDI-WiFi-Setup-098.zip) · [Checksums](firmware/0.9.8/SHA256SUMS.txt)
 
@@ -14,7 +22,7 @@ The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pic
 |---|---|
 | 0.9.7 with PICOUPD READY | Skip USB setup and stage the [0.9.8 trial package](firmware/0.9.8/UPDATE/ATARISIO.UPD). |
 | Ordinary 0.9.6 or 0.9.7 showing OFF / outside A or B | Follow the [one-time procedure](firmware/0.9.8/README.txt). The [partition table](firmware/0.9.8/BOOTSEL/1-TABLE.UF2) changes flash layout. Re-enter BOOTSEL before copying the [0.9.7 starter firmware](firmware/0.9.8/BOOTSEL/2-PICO97.UF2). |
-| 0.9.8 already installed | Wait for a strictly newer package. |
+| 0.9.8 already installed | Use a newer trial package only when PICOUPD is READY. |
 | Other errors or custom layout | Stop and check the exact slot status before writing anything. |
 
 On a trusted private LAN, start WIFISYNC on the Atari and wait for READY. Use the Wi-Fi File Manager's SD UPDATE destination or run the following from the repository root with Python 3.9 or later.
@@ -27,7 +35,7 @@ After upload succeeds, press SELECT to close sharing. Run PICOUPD on the Atari, 
 
 **[VGAGM.COM](firmware/0.9.8/Atari/VGAGM.COM)** goes in D2:>MUSIC. With 0.9.7 or 0.9.8 the Atari shows 16 channel meters. Tab switches VGA between Player and Files. Return opens or plays. Space selects for routing without starting playback. The client falls back to the original Atari browser on 0.9.6. [Controls and design](docs/VGAGM.md)
 
-The kit contains the 0.9.7 starter and the 0.9.8 trial. The source on main builds 0.9.8. The [kit](firmware/0.9.8/) includes the same Atari maintenance utilities as the 0.9.6 disk. Host tests and simulated transfers passed. Physical installation, update and rollback still need bench testing.
+The kit contains the 0.9.7 starter and the 0.9.8 trial. The [kit](firmware/0.9.8/) includes the same Atari maintenance utilities as the 0.9.6 disk. Host tests and simulated transfers passed. Physical installation, update and rollback still need bench testing.
 
 ## Previous matched 0.9.6 release
 

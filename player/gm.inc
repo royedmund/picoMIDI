@@ -570,3 +570,6 @@ void gm_row(unsigned row,U *out){
     out[1]='0'+(ch+1)/10;out[2]='0'+(ch+1)%10;
     memset(out+5,128,(levels[ch]*34+126)/127);
 }
+
+#include "../sdk/pd.h"
+#include "config.inc"

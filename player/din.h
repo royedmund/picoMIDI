@@ -23,3 +23,4 @@ bool gm_begin(void);
 void gm_file_line(unsigned row,unsigned colour,const char *s);
 void gm_present(bool files);
 void gm_vu(uint8_t *out);
+void gm_config(unsigned key,uint8_t *out);
