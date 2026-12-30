@@ -18,9 +18,12 @@ typedef struct {
     uint32_t tickPhase;
 
     struct {
-        uint8_t part,page,raw[8][4][8],known[8][4],pad,learn,mmc;
+        uint8_t part,page,raw[5][8],known[5],pad,learn,mmc;
         uint16_t map[22],candidate[22];
-        bool kit,sustain,save,loaded;
+        bool kit,sustain,save,loaded,lcd;
+        char label[32];
+        uint8_t pos;
+        uint64_t due;
     } fb;
     Song banks[2]; Library files; Gui g; uiDemo demo; uiDesktop desk;
     int pending,lastcmd,bank,service,ch,vel,duration,base,step,pitch,unit,sel,cc,program[16],mute;

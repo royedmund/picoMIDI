@@ -1,20 +1,21 @@
-// Axiom 25 (Advanced). Translate gestures before the recorder sees them.
+// Axiom 25 (Advanced). Direct live DIN routing, independent of the song transport.
 // Yamaha FB-01 service manual, receive format 2 and parameter lists 1, 5, 6.
 static void action(int);
 typedef struct {const char *name;int address,max,offset;} FbField;
-static const char *const fb_pages[]={"Perform","Instrument","Modulation","FM voice"};
-static const FbField fb_fields[4][8]={
-    {{"Part",-1,7,1},{"Bank",4,6,1},{"Voice",5,47,1},{"Level",8,127,0},
+static const char *const fb_pages[]={"Perform","Pad mixer"};
+static const FbField fb_fields[2][8]={
+    {{"Part",-1,4,1},{"Bank",4,6,1},{"Voice",5,47,1},{"Level",8,127,0},
      {"Pan",9,127,0},{"Detune",6,127,-64},{"Octave",7,4,-2},{"Bend range",12,12,0}},
-    {{"Low key",3,127,0},{"High key",2,127,0},{"Mono",13,1,0},{"Portamento",11,127,0},
-     {"PM source",14,4,0},{"LFO enable",10,1,0},{"Bend range",12,12,0},{"Level",8,127,0}},
-    {{"LFO speed",16,127,0},{"AM depth",17,127,0},{"PM depth",18,127,0},{"Wave",19,3,0},
-     {"Load LFO",20,1,0},{"Sync",21,1,0},{"AM sense",22,3,0},{"PM sense",23,7,0}},
-    {{"OP1 TL",0x50,127,0},{"OP2 TL",0x58,127,0},{"OP3 TL",0x60,127,0},{"OP4 TL",0x68,127,0},
-     {"OP mask",0x4b,15,0},{"Transpose",0x4f,127,-64},{"Pan",9,127,0},{"Level",8,127,0}}
+    {{"Elec level",8,127,0},{"Snare vol",8,127,0},{"Tom level",8,127,0},{"Cymbal vol",8,127,0},
+     {"Elec pan",9,127,0},{"Snare pan",9,127,0},{"Tom pan",9,127,0},{"Cymbal pan",9,127,0}}
 };
+// Physical order from Loop through the red button.
+static const char fb_keys[]="KOPXBC";
+static int fb_target(int i){return s->fb.page?1+i%4:s->fb.part;}
+static int fb_index(int i){return s->fb.page?3+i/4:i;}
 static const char *const fb_buttons[]={"Loop","Rewind","Forward","Stop","Play","Record"};
 static void fb_init(void){
+    s->fb.lcd=true;
     for(int i=0;i<8;i++){
         s->fb.map[i]=16+i;
         s->fb.map[14+i]=(9<<7)+36+i;
@@ -22,13 +23,14 @@ static void fb_init(void){
     for(int i=0;i<6;i++)s->fb.map[8+i]=80+i;
 }
 static int fb_raw(int i){
-    return s->fb.raw[s->fb.part][s->fb.page][i];
+    if(!s->fb.page&&!i)return (s->fb.part*127+2)/4;
+    return s->fb.raw[fb_target(i)][fb_index(i)];
 }
 static int fb_scale(int raw,int max){return (raw*max+63)/127;}
 static void fb_value(char *v,int i){
     FbField f=fb_fields[s->fb.page][i];
     if(f.address<0)snprintf(v,8,"%d",1+s->fb.part);
-    else if(s->fb.known[s->fb.part][s->fb.page]&(1<<i))
+    else if(s->fb.known[fb_target(i)]&(1<<fb_index(i)))
         snprintf(v,8,"%d",fb_scale(fb_raw(i),f.max)+f.offset);
     else strcpy(v,"--");
 }
@@ -37,31 +39,31 @@ static bool fb_send(int part,int addr,int val){
     uint8_t data[]={0xf0,0x43,0x75,0,0x18+part,addr,val,0xf7,0xf7};
     int n=8;
     if(addr>=64){data[6]=val&15;data[7]=(val>>4)&15;n++;}
-    if(((s->tail-s->head-1)&511)<n){message("DIN busy - retry edit");return false;}
+    if(((s->tail-s->head-1)&511)<n){message("DIN busy - retry");return false;}
     for(int i=0;i<n;i++){s->fifo[s->head]=data[i];s->head=(s->head+1)&511;}
     return true;
 }
+// Yamaha service manual list 6. Use only the volatile instrument 1
+// voice name. Coalesce gestures and send one character per idle interval.
+static void fb_label(int part,int index,int value){
+    static const char *const tag[]={"PRT","BNK","VOX","VOL","PAN","DET","OCT","BND"};
+    snprintf(s->fb.label,sizeof s->fb.label,"%d%.3s%3d",part+1,tag[index],clamp(value,-99,127));
+    s->fb.pos=0;s->fb.due=time_us_64()+90000;
+}
 static void fb_set(int i,int raw){
     FbField f=fb_fields[s->fb.page][i];
-    int v=fb_scale(raw,f.max),part=s->fb.part;
+    int v=fb_scale(raw,f.max),part=fb_target(i),idx=fb_index(i);
     s->slider=i;s->dirty=true;
     if(f.address<0){
         if(s->fb.sustain){message("Release pedal before part change");return;}
-        s->fb.part=v;
-        message("Keys follow selected part");
-        return;
+        s->fb.part=v;fb_label(v,0,v+1);
+        message("Keys follow selected part");return;
     }
-    if(f.address==6||f.address==0x4f)v=(v-64)&(f.address==6?127:255);
-    if(f.address==0x4b)v<<=3;
-    if(!fb_send(part,f.address,v))return;
-    if(f.address==4||f.address==5){
-        s->fb.known[part][2]=s->fb.known[part][3]=0;
-        if(f.address==4)s->fb.known[part][0]&=~4;
-    }
-    for(int p=0;p<4;p++)for(int j=0;j<8;j++)if(fb_fields[p][j].address==f.address){
-        s->fb.raw[part][p][j]=raw;s->fb.known[part][p]|=1<<j;
-    }
-    message("Edit sent / no readback");
+    if(!fb_send(part,f.address,idx==5?((v-64)&127):v))return;
+    if(idx==1)s->fb.known[part]&=~4;
+    s->fb.raw[part][idx]=raw;s->fb.known[part]|=1<<idx;
+    fb_label(part,idx,v+f.offset);
+    message("Sent to FB-01");
 }
 static void fb_kit(void){
     // 96 bytes panic + 8 deallocations + 5 * 8 edits = 480 bytes.
@@ -75,45 +77,44 @@ static void fb_kit(void){
         fb_send(i,1,i);fb_send(i,2,127);fb_send(i,3,0);
         fb_send(i,4,bank[i]-1);fb_send(i,5,voice[i]-1);
         fb_send(i,8,96);fb_send(i,9,64);fb_send(i,0,i?1:4);
-        // Reflect the emitted preset on every page, without claiming readback.
-        s->fb.raw[i][0][1]=((bank[i]-1)*127+3)/6;
-        s->fb.raw[i][0][2]=((voice[i]-1)*127+23)/47;
-        s->fb.raw[i][0][3]=s->fb.raw[i][1][7]=s->fb.raw[i][3][7]=96;
-        s->fb.raw[i][0][4]=s->fb.raw[i][3][6]=64;
-        s->fb.raw[i][1][1]=127;
-        s->fb.known[i][0]=0x1e;s->fb.known[i][1]=0x83;s->fb.known[i][3]=0xc0;
+        s->fb.raw[i][1]=((bank[i]-1)*127+3)/6;
+        s->fb.raw[i][2]=((voice[i]-1)*127+23)/47;
+        s->fb.raw[i][3]=96;s->fb.raw[i][4]=64;
+        s->fb.known[i]=0x1e;
     }
+    s->fb.pos=7;
     s->slider=0;
     s->fb.kit=true;s->fb.part=s->fb.page=0;
     message("Kit sent / keys 1, pads 2-5");
 }
-static bool fb_action(int k,int previous){
-    if(k=='T'&&!s->playing&&!s->record){
+static void fb_action(int k,int previous){
+    if(k=='X'){stop();message("All notes off");return;}
+    if(k=='T'){
         stop();s->fb.learn=s->fb.learn?0:1;
-        message(s->fb.learn?"Teach one control at a time":"Learn cancelled");return true;
+        message(s->fb.learn?"Teach one control at a time":"Learn cancelled");return;
     }
-    if(s->fb.learn)return true;
-    if(k=='G'&&!s->playing&&!s->record){
+    if(s->fb.learn)return;
+    if(k=='Y'){
+        s->fb.lcd=!s->fb.lcd;s->fb.pos=7;
+        message(s->fb.lcd?"LCD labels on":"LCD labels off / reselect voice to reset name");return;
+    }
+    if(k=='G'){
         if(previous=='G')fb_kit();
         else{s->confirm='G';message("G again replaces current FB setup");}
-        return true;
-    }
-    if(k=='J'||k=='K'){s->fb.page=(s->fb.page+(k=='J'?3:1))%4;s->slider=0;return true;}
-    if(k=='B'||k=='C'){
-        if(s->fb.sustain){message("Release pedal before part change");return true;}
-        s->fb.part=(s->fb.part+(k=='B'?7:1))%8;return true;}
-    if(k=='O'||k=='P'){
+    }else if(k=='J'||k=='K'){
+        s->fb.page^=1;s->slider=0;message(fb_pages[s->fb.page]);
+    }else if(k=='B'||k=='C'){
+        s->fb.page=0;fb_set(0,((s->fb.part+(k=='B'?4:1))%5*127+2)/4);
+    }else if(k=='O'||k=='P'){
         s->fb.page=0;
         int v=fb_scale(fb_raw(2),47);
-        fb_set(2,((v+(k=='O'?47:1))%48*127+23)/47);return true;
-    }
-    if(k>='1'&&k<='8'){s->slider=k-'1';return true;}
-    if(k=='<'||k=='>'){
+        fb_set(2,((v+(k=='O'?47:1))%48*127+23)/47);
+    }else if(k>='1'&&k<='8')s->slider=k-'1';
+    else if(k=='<'||k=='>'){
         int i=s->slider,m=fb_fields[s->fb.page][i].max;
-        int v=(!i&&!s->fb.page)?s->fb.part:fb_scale(fb_raw(i),m);
-        fb_set(i,(clamp(v+(k=='<'?-1:1),0,m)*127+m/2)/m);return true;
+        int v=fb_scale(fb_raw(i),m);
+        fb_set(i,(clamp(v+(k=='<'?-1:1),0,m)*127+m/2)/m);
     }
-    return k!=NEW_SONG&&k!=FILES&&k!=SAVE_COPY&&k!=UNDO&&k!=PLAY&&k!=RECORD;
 }
 // Channels and numbers occupy 11 bits. Reserve bit 11 for MMC
 // transport messages and bit 12 for pads programmed as switches.
@@ -142,14 +143,14 @@ static void fb_mmc(const uint8_t *b){
         return;
     }
     for(int i=8;i<14;i++)if(s->fb.map[i]==2048+b[2]){
-        action("LJKX R"[i-8]);return;
+        action(fb_keys[i-8]);return;
     }
     switch(b[2]){
     case 1:action(STOP);break;
-    case 2:if(!s->playing&&!s->record)action(PLAY);break;
-    case 4:action('K');break;
-    case 5:action('J');break;
-    case 6:action(RECORD);break;
+    case 2:action('B');break;
+    case 4:action('P');break;
+    case 5:action('O');break;
+    case 6:action('C');break;
     }
 }
 static bool fb_input(Event *e){
@@ -167,7 +168,7 @@ static bool fb_input(Event *e){
     if(type==11){
         for(int i=0;i<14;i++)if(s->fb.map[i]==id){
             if(i<8)fb_set(i,e->b);
-            else if(e->b)action("LJKX R"[i-8]);
+            else if(e->b)action(fb_keys[i-8]);
             return false;
         }
     }
@@ -190,6 +191,24 @@ static bool fb_input(Event *e){
     if(type==11&&e->a==64)s->fb.sustain=e->b>=64;
     e->st=(type<<4)|ch;
     return true;
+}
+
+static void fb_tick(uint64_t now){
+    if(midiAvailable()){
+        uint8_t b[64];uint16_t n=0;
+        din_receive(b,&n);
+        for(int i=0;i<n;i+=4){
+            if(b[i]<15)fb_mmc(b+i);
+            if(b[i]<8||b[i]>14)continue;
+            Event e={0,b[i+1],b[i+2],b[i+3],0};
+            if(fb_input(&e))emit(e.st,e.a,e.b);
+        }
+    }
+    if(s->fb.lcd&&s->fb.pos<7&&now>=s->fb.due&&s->head==s->tail&&!s->pending){
+        int j=s->fb.pos;
+        if(fb_send(0,0x40+j,s->fb.label[j]))s->fb.pos++;
+        s->fb.due=now+6000;
+    }
 }
 
 // Core 0, only while core 1 waits on a PD1 request. Alternate two files

@@ -1,6 +1,6 @@
 # AXFB01 · First-generation Axiom 25 and Yamaha FB-01
 
-Development preview 0.9.17 for the Axiom with **Advanced**, B1–B8 and C14–C21.
+Live preview 0.9.18 for the Axiom with **Advanced**, B1–B8 and C14–C21.
 Run D2:>MUSIC>AXFB01.COM or open DESK → Synth → AXFB01.
 Use the matching firmware and D2 applications from the same branch build.
 The archived 0.9.16 firmware lacks this service. Keep your current SD image
@@ -22,7 +22,7 @@ setup active. Recall your saved configuration to restore it.
    Set Yamaha system channel 1. Power up the module before launching.
 3. Start AXFB01. The Perform page opens on part 1. Wait a second before
    playing. The keyboard has four notes and the pads share four more.
-   To resend after switching on the module late, press G twice while stopped.
+   To resend after switching on the module late, press G twice.
 4. Play a key. Try B4 for level and tap the pads. The display shows commands
    sent, with dashes for unknown values. There is no Yamaha readback.
 
@@ -32,7 +32,7 @@ The Pico applies the control mapping to incoming MIDI. The first-generation
 Axiom guide §3.2.2 says a memory dump rewrites all 20 slots and leaves the
 active controls unchanged until recall. AXFB01 therefore sends no dump.
 The keyboard retains its own preset and LCD. Function names and scaled values
-appear on VGA and Atari. Use the same Axiom preset between sessions.
+appear on VGA. Use the same Axiom preset between sessions.
 
 If your controls match the default map below, no learning is needed.
 Otherwise choose an absolute CC preset (try factory 17 if available).
@@ -62,28 +62,48 @@ preset with Advanced → Store and the slot number. Do not factory reset.
 | C14–C17 lower, C18–C21 upper | 147, Data 1 = note 36–43 respectively, velocity lock off | 10 |
 | A9, A10, sustain, pressure | Pitch bend, modulation CC 1, CC 64, channel pressure | 1 |
 
-Loop toggles repetition. Rewind and forward change pages. Stop silences
-the outputs. Play starts or stops. Record starts a take. Standard MMC
-Stop, Play, Fast Forward, Rewind and Record Strobe are also recognised
-outside Learn. Program changes on channel 1 choose a voice modulo 48 in
-the current bank. Use Program and +/− for this. Use B1 on Perform to
-select an instrument. Release sustain before changing parts.
+## Live controls
 
-| Page | B1 through B4 | B5 through B8 |
-|---|---|---|
-| Perform | Part, bank, voice, level | Pan, detune, octave, bend range |
-| Instrument | Low key, high key, mono, portamento | PM source, LFO enable, bend range, level |
-| Modulation | LFO speed, AM depth, PM depth, waveform | Load LFO, sync, AM sensitivity, PM sensitivity |
-| FM voice | Operator 1–4 total levels | Operator mask, transpose, pan, level |
+AXFB01 has no transport, song browser, recording or editor. The six
+buttons beneath the knobs follow the six VGA buttons from left to right.
 
-Higher TL attenuates the operator. Mask 15 enables all four. The first
-movement sends the absolute knob setting. On Atari use B/C for parts, J/K
-for pages, O/P for voices, 1–8 and < or > for adjustment. Changes to
-operators and instrument settings are live. Unknown packed voice fields
-are left alone. No library dumps, RAM writes, configuration recall,
-automated patch capture or remote LCD strings are implemented.
+- Loop switches between Perform and Pad mixer.
+- Rewind and forward step through the current bank's 48 voices.
+- Stop sends sustain off and all notes off.
+- Play and the red button select the previous and next active part.
+  Release sustain first. The keys follow that part. The pads stay routed
+  to channels 2–5. Use part 1 for normal four-note keyboard playing.
 
-### Kit and recording
+On Perform, B1–B4 control part, bank, voice and level. B5–B8 control
+pan, detune, octave and bend range. On Pad mixer, B1–B4 control levels
+and B5–B8 control pans for the four percussion parts in pad order.
+A new movement sends the absolute knob setting. Program changes on
+channel 1 select a voice modulo 48. On the Atari use K to switch pages,
+B/C for parts, O/P for voices, 1–8 to select a knob, < or > to adjust
+it, X for panic and Escape to return to DOS.
+
+## Screen demonstration
+
+1. Leave the FB-01 on instrument 1. Press VOICE SELECT until the voice
+   name and number are visible. Turn B4 on Perform and pause.
+2. VGA shows the transmitted control value. Experimental LCD feedback
+   uses the seven-character voice name in the temporary instrument 1
+   buffer. A level of 96 sends "1VOL 96". The first digit identifies
+   the affected part. The module may need a manual display refresh.
+   This does not switch the Yamaha panel to another menu or read back
+   values. The name replaces the working name. Avoid storing it as a patch.
+3. Press Y to suspend these messages. Recall the original voice on the
+   module to restore its name. The Axiom LCD retains its normal functions.
+4. Play a chord and tap each pad. The Atari shows velocity peaks on the
+   outgoing MIDI channels. Each bar decays after the attack. These are
+   MIDI events observed by the Pico, not audio levels or Yamaha replies.
+
+The name is sent after 90 ms without a new parameter change, one character
+per available interval of at least 6 ms, behind queued performance MIDI.
+A later change supersedes pending text. Verify physical display behaviour
+on your module before relying on the labels.
+
+### Percussion kit
 
 | Low / high pad | Output channel | Bank / voice |
 |---|---|---|
@@ -98,20 +118,12 @@ The pad route always operates. With an external setup the actual sounds
 depend on that setup. The kit does not normalise every pre-existing
 setting such as transpose, mono or detune.
 
-N starts a new song. R records from tick zero at 120 BPM, X stops, Space
-plays, L loops, W saves a new verified SMF under /MIDI on SD. Tab opens
-the file browser. Record merges into existing events without playing the
-backing. Use a new song for a fresh take. The 1,536-event limit includes
-releases. Record captures routed notes and performance messages. Editor
-SysEx, transport controls and kit setup are excluded. Recreate the same
-Yamaha setup before replay. Escape twice discards unsaved song changes.
-
 ## Implementation and checks
 
 PD1 uses service $F1 (241), first AUX2 $F9. Follow the same ownership,
 64-byte reply, alternating phase, failure, timeout and exit rules as
 [VGA Studio](VGA-GUI.md). Use PD_FB in ca65, or SV=241 with BASIC 8790.
-Activity bytes 48–55 represent channels 1–8. The service owns DIN,
+Activity bytes 48–63 represent channels 1–16. The service owns DIN,
 VGA and SD exclusively. Run bash tests/run.sh and the normal build.sh
 pipeline. Host tests use simulated UART and SD. Verify SysEx timing,
 voice allocation, pad decay and controller messages on real hardware
