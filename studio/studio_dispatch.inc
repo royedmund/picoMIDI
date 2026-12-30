@@ -1,6 +1,6 @@
 // Bit 3 alternates on each new application call, so OS retries are idempotent.
 unsigned studio_id=frame[3]&0xf7;
-if(frame[0]==MIDI_DEVICE&&frame[1]==0x78&&((studio_id>=PD_EDITOR&&studio_id<=PD_DESK)||studio_id==PD_TRACK)){
+if(frame[0]==MIDI_DEVICE&&frame[1]==0x78&&((studio_id>=PD_EDITOR&&studio_id<=PD_DESK)||studio_id==PD_TRACK||studio_id==PD_FB)){
     sleep_us(1000);
     if(!studio_active()&&(frame[2]!='?'||fw_busy()||sio_xfer_active()||pc_files_busy()||
         piano_busy()||rx_lease()||mus_owner||gfx_active||sc55_busy(atomic_load(&sc55_state))||

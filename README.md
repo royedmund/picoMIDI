@@ -1,5 +1,7 @@
 # picoMIDI · Atari XE and XEGS
 
+[AXFB01 0.9.17 preview](sdk/AXFB01.md) loads an Axiom mapping and sends the FB-01 kit on launch. Save Yamaha edits first. Use the 0.9.17 DESK for this build.
+
 > **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](firmware/0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
 
 [BW-DOS 1.5 Atari memory map](sdk/Memory-map.md) · [Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)

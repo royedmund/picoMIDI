@@ -36,7 +36,7 @@ static uint32_t *studio_strip(void){return scratch;}
 extern uint32_t *studio_strip(void);
 #endif
 #include <stdatomic.h>
-enum {SD_IDLE,SD_LIST,SD_OPEN,SD_COPY};
+enum {SD_IDLE,SD_LIST,SD_OPEN,SD_COPY,SD_FB_READ,SD_FB_SAVE};
 static atomic_uint sd_operation;
 static int sd_page;
 static const char *sd_result;
@@ -45,6 +45,7 @@ static bool sd_ok;
 static Song *song(void){return &s->banks[s->bank];}
 static Song *other(void){return &s->banks[1-s->bank];}
 static bool beat(void){return s->service==PD_BEAT;}
+static bool axfb(void){return s->service==PD_FB;}
 static bool live(void){return s->service==PD_LIVE;}
 // One lane table for editing, SD import, DIN and both displays.
 enum { RD_COUNT=8, RD_CH=9 };
@@ -85,7 +86,7 @@ static int edit_track(Song *a,int ch){
 static const uint8_t control_id[]={1,7,10,11,71,72,73,74};
 static const char *controls[]={"Modulation","Volume","Pan","Expression","Resonance","Release","Attack","Cutoff"};
 static const char *titles[]={"MIDIEDIT","MIDIBEAT","MIDILIVE","VGAGUI"};
-static const char *title(void){return titles[s->service-PD_EDITOR];}
+static const char *title(void){return axfb()?"AXFB01":titles[s->service-PD_EDITOR];}
 static int clamp(int n,int a,int b){return n<a?a:n>b?b:n;}
 static void message(const char *m){s->msg=m;s->dirty=true;}
 static void checkpoint(void){
@@ -123,6 +124,7 @@ static void stop(void){
         }
     }
     s->playing=s->record=false;s->dirty=true;
+    if(axfb())s->fb.sustain=false;
     if(beat()){
         emit(0xb9,123,0);
         // Clear sustain and held notes only on backing channels we used.
@@ -145,6 +147,7 @@ static void start(bool rec){
     if(beat()&&s->limit<(unsigned)a->ppq*4)s->limit=a->ppq*4;
     message(rec?"Recording DIN  /  X stop":"Playing  /  X stop");
 }
+#include "fb01.inc"
 static void event_out(Event e){
     if(e.st==255){
         uint8_t *p=song()->raw+256*e.a+e.b;
@@ -165,7 +168,7 @@ void studio_tick(void){
     // Re-arm interrupt IN while UART0 shifts out PD1. No GUI or SD work here.
     uint64_t usb_now=time_us_64();
     if(usb_now>=s->usb_due){s->usb_due=usb_now+1000;uiPollUSB();}
-    if(s->service>=PD_GUI&&!tracking())return;
+    if(s->service>=PD_GUI&&!tracking()&&!axfb())return;
     midiDrain(s->fifo,s->head,&s->tail);
     if(s->pending){if(s->head==s->tail){s->pending=0;stop();}return;}
     if(tracking()){mt_tick(usb_now);return;}
@@ -190,11 +193,13 @@ void studio_tick(void){
     if(!midiAvailable())return;
     din_receive(b,&n);
     for(int i=0;i<n;i+=4){
+        if(axfb()&&b[i]<15)fb_mmc(b+i);
         if(b[i]<8||b[i]>14)continue;
         Event e={s->play,b[i+1],b[i+2],b[i+3],0};
+        if(axfb()&&!fb_input(&e))continue;
         if(beat()&&!rd_note(e.st,e.a))continue;
         if(live())e.st=(e.st&240)|s->ch;
-        if(!s->playing&&!s->browser){event_out(e);if(live())s->dirty=true;}
+        if((axfb()||!s->playing)&&!s->browser){event_out(e);if(live())s->dirty=true;}
         if(s->record){
             e.tr=edit_track(a,e.st&15);
             if(insert_event(a,e)<0){stop();message("Event limit - check take");break;}
@@ -243,6 +248,7 @@ static void setup_view(void){
 static void sd_service(void){
     unsigned op=atomic_load(&sd_operation);
     if(op==SD_IDLE)return;
+    if(op==SD_FB_READ||op==SD_FB_SAVE)sd_ok=fb_profile(op==SD_FB_SAVE);
     if(op==SD_LIST)sd_ok=browse(&s->files,sd_page);
     if(op==SD_OPEN)sd_ok=load_song(&s->files,other());
     if(op==SD_COPY){
@@ -289,6 +295,7 @@ static void action(int k){
     }
     if(tracking()&&k==LOOP&&(s->playing||s->record)){message("Stop before changing loop");return;}
     if(k==LOOP){s->loop=!s->loop;return;}
+    if(axfb()&&!s->browser&&fb_action(k,previous))return;
     if(k==MUTE&&!s->record){
         s->mute^=1<<s->ch;emit(176+s->ch,64,0);emit(176+s->ch,123,0);return;
     }
@@ -389,6 +396,7 @@ static void text(int x,int y,int c,const char *fmt,...){
     label(&s->g,x,y,c,line);
 }
 static const char *state(void){return s->record?"REC":s->playing?"PLAY":"STOP";}
+#include "fbview.inc"
 static void draw(void){
     if(tracking()){mt_draw();return;}
     Gui *g=&s->g;Song *a=song();g->count=0;
@@ -403,6 +411,7 @@ static void draw(void){
     }
     if(s->browser){
         uiFiles(g,&s->files);
+    }else if(axfb()){fb_draw(g);
     }else{
         if(live()){
             text(12,72,6,"DIN IN   >   Controller bank    /    Last note %03d",s->lastnote);
@@ -480,6 +489,7 @@ static void draw(void){
     }
     text(8,438,6,"%s",s->msg);
     if(s->browser)text(8,460,7,"Select a file then Open   /   RETURN open   TAB cancel");
+    else if(axfb())text(8,460,7,"T learn   B/C part   J/K page   O/P voice   W save   ESC exit");
     else if(live())text(8,460,7,"TAB files   SPACE play   R rec   X stop   W save   H res  ESC exit");
     else text(8,460,7,"TAB files   RETURN toggle   SPACE play   R rec   W save   H res  ESC exit");
 }
@@ -512,6 +522,12 @@ static void control(uiAction a){
         if(wheel)action(a.value>0?'-':'=');
         else s->files.index=a.value;
     }else if(k>=SLIDER&&k<SLIDER+8){
+        if(axfb()){
+            if(s->fb.learn)return;
+            int i=k-SLIDER;
+            fb_set(i,wheel?clamp(fb_raw(i)+a.value,0,127):a.value);
+            return;
+        }
         int j=s->slider=k-SLIDER,id=control_id[j];
         int v=wheel?clamp(s->controls[j]+4*a.value,0,127):a.value;
         emit(176+s->ch,id,v);
@@ -558,7 +574,7 @@ static void present(bool force){
     s->next_frame=now+16667;
     bool mouse=g->mouse.head!=g->mouse.tail;
     if(mouse)pump();
-    unsigned step=s->service>=PD_GUI&&!tracking()?0:s->play/s->unit;
+    unsigned step=s->service>=PD_GUI&&!tracking()&&!axfb()?0:s->play/s->unit;
     if((s->playing||s->record)&&step!=s->last_step)s->dirty=true;
     s->last_step=step;
     if(!mouse&&!s->dirty&&!s->status_dirty)return;
@@ -584,7 +600,7 @@ static void present(bool force){
 }
 
 static void close_session(void){
-    if(s->service<PD_GUI||tracking())stop();
+    if(s->service<PD_GUI||tracking()||axfb())stop();
     while(s->pending||s->head!=s->tail){
         midiDrain(s->fifo,s->head,&s->tail);
         if(s->pending&&s->head==s->tail){s->pending=0;stop();}
@@ -593,7 +609,7 @@ static void close_session(void){
 }
 static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
     unsigned service=id&0xf7;
-    if(service!=PD_TRACK&&(service<PD_EDITOR||service>PD_DESK))return false;
+    if(service!=PD_FB&&service!=PD_TRACK&&(service<PD_EDITOR||service>PD_DESK))return false;
     if(!s){
         if(key!='?'||!initial)return false;
         s=initial;memset(s,0,sizeof *s);
@@ -602,11 +618,22 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
         for(int i=0;i<8;i++)s->controls[i]=64;
         if(service==PD_DESK)s->dirty=true;
         else if(service==PD_GUI){demoInit(&s->demo);s->dirty=true;}else action('N');
+        if(axfb()){
+            fb_init();
+            s->fb.loaded=sd_call(SD_FB_READ,0);
+            fb_kit();
+            message(s->fb.loaded?"SD mapping / kit sent":"Default map / kit sent / T learn");
+        }
         if(!uiStartUSB(&s->g.mouse))message("USB unavailable");
     }
     if(service!=(unsigned)s->service)return false;
     studio_tick();
 
+    if(axfb()&&s->fb.save){
+        s->fb.save=false;
+        s->fb.loaded=sd_call(SD_FB_SAVE,0);
+        message(s->fb.loaded?"Mapping saved and verified":"SD error / map in RAM only");
+    }
     if(key==27&&s->changed&&(s->confirm!=27||s->lastcmd==(int)(id*256+key))){
         if(s->record||s->playing)stop();
         s->confirm=27;s->lastcmd=id*256+key;
@@ -659,6 +686,7 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
 
     int r=s->row++;s->row%=24;
     char t[48]={0};
+    if(axfb()){fb_panel(p,r);return true;}
     if(beat()){
         if(!r)snprintf(t,sizeof t," MIDIBEAT / RD-6    CH 10    %s",state());
         if(r==1)snprintf(t,sizeof t," SD %.12s %s",s->name,s->changed?"*":"");

@@ -13,7 +13,7 @@ import desktop
 layout={k:[] for k in ('MUSIC','TOOLS','COMMS','VGA')}
 for folder,name in desktop.paths():
     stem=name[:-4]
-    if stem not in ('MIDIBEAT','MIDIEDIT','MIDILIVE','VGAGUI','MIDITRAK','BOXES'):
+    if stem not in ('MIDIBEAT','MIDIEDIT','MIDILIVE','VGAGUI','MIDITRAK','AXFB01','BOXES'):
         layout[folder].append('TERM30' if stem=='VT200' else stem)
 
 def listing(source):
@@ -71,7 +71,7 @@ def curate(out):
                     old=bytes(v+delta for v in a.encode())
                     assert len(a)==len(b) and data.count(old)==1
                     data=data.replace(old,bytes(v+delta for v in b.encode()))
-                for shift in (-32,96):rename('0.7.41','0.9.16',shift)
+                for shift in (-32,96):rename('0.7.41','0.9.17',shift)
                 if stem=='TERM30':
                     rename('TERM30','VT200 ',96)
                     stem='VT200'

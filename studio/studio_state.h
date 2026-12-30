@@ -17,6 +17,11 @@ typedef struct {
     int voices;
     uint32_t tickPhase;
 
+    struct {
+        uint8_t part,page,raw[8][4][8],known[8][4],pad,learn,mmc;
+        uint16_t map[22],candidate[22];
+        bool kit,sustain,save,loaded;
+    } fb;
     Song banks[2]; Library files; Gui g; uiDemo demo; uiDesktop desk;
     int pending,lastcmd,bank,service,ch,vel,duration,base,step,pitch,unit,sel,cc,program[16],mute;
     int row,head,tail,idx,tempo,confirm;

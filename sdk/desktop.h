@@ -9,7 +9,7 @@ static const uiEntry apps[]={
 #undef APP
 };
 enum { APP_COUNT=sizeof apps/sizeof apps[0], GROUP=600, CHOICE=700, OPEN_APP=800 };
-static const char *groups[]={"Studio","Keyboard","GAIA","Network","System"};
+static const char *groups[]={"Studio","Keyboard","Synth","Network","System"};
 typedef struct {int index,launch;bool confirm;} uiDesktop;
 static inline void deskKey(uiDesktop *d,int k){
     if(!k||d->launch)return;

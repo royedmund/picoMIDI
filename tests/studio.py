@@ -75,6 +75,7 @@ def panel_case(name,service,fail=None):
 
 for reason in (None,'sio','row','service'):
     panel_case("MIDITRAK",240,reason)
+    panel_case("AXFB01",241,reason)
     for service,name in enumerate(('MIDIEDIT','MIDIBEAT','MIDILIVE','VGAGUI'),226):
         panel_case(name,service,reason)
-print('PASS five clients, display list, activity, exit, service, row and link errors')
+print('PASS six clients, display list, activity, exit, service, row and link errors')

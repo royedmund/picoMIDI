@@ -61,3 +61,5 @@ The D1 boot and D2 diagnostic reads are fixed read-only operations. PICOUPD reta
 ## Regression checks
 
 Run tests/native_sdk.py from the prepared BW-DOS tree with py65 installed. It checks both DCB directions, sector sizes, the error sign, invalid row numbers, border preservation, inverse text and zero screen stores for an identical poll. The image builder validates the four volumes and hashes all D2 files. Test on a spare card before replacing a known working setup. Check a tutor, an editor, VGAMULTI, an 80-column terminal and SELECT to exit sharing. Opening an updater for a status check does not require approving an installation.
+
+[AXFB01](AXFB01.md) uses ID 46 on the Synth tab, with an automatic FB-01 kit and SD controller mapping. Save active Yamaha edits before opening.
