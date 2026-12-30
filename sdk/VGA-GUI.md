@@ -101,6 +101,7 @@ Use the [PD1 display contract](Display.md) on device $6D, unit 1, command $78, r
 
 | Service | Decimal | Initial AUX2 | Application |
 |---|---|---|---|
+| $F0 | 240 | $F8 | [AXFB01](AXFB01.md) |
 | $E6 | 230 | $EE | DESK |
 | $E5 | 229 | $ED | VGAGUI |
 | $E2 | 226 | $EA | MIDIEDIT |

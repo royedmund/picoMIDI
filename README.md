@@ -1,5 +1,7 @@
 # picoMIDI · Atari XE and XEGS
 
+[AXFB01 development preview · Axiom 25 and Yamaha FB-01](sdk/AXFB01.md) requires a matching branch build.
+
 [Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.

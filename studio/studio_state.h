@@ -3,6 +3,11 @@
 #include "desktop.h"
 #include "sd_midi.h"
 typedef struct {
+    struct {
+        uint8_t part,page,raw[8][4][8],known[8][4],pad;
+        uint8_t learn,held[128]; uint16_t map[22],candidate[22];
+        bool kit,sustain; uint8_t mmc;
+    } fb;
     Song banks[2]; Library files; Gui g; uiDemo demo; uiDesktop desk;
     int pending,lastcmd,bank,service,ch,vel,duration,base,step,pitch,unit,sel,cc,program[16],mute;
     int row,head,tail,idx,tempo,confirm;

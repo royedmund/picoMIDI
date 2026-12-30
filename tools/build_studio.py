@@ -1,4 +1,4 @@
-"""Build the four PD1 clients using the same SIO and ANTIC implementation."""
+"""Build the PD1 clients using the same SIO and ANTIC implementation."""
 from pathlib import Path
 from subprocess import run
 from tempfile import TemporaryDirectory
@@ -8,9 +8,9 @@ def build(out):
     out.mkdir(exist_ok=True,parents=True)
     with TemporaryDirectory() as tmp:
         obj=Path(tmp)/'panel.o'
-        for name,service in zip(('MIDIEDIT','MIDIBEAT','MIDILIVE','VGAGUI'),('EDITOR','BEAT','LIVE','GUI')):
+        for name,service in zip(('MIDIEDIT','MIDIBEAT','MIDILIVE','VGAGUI','AXFB01'),('EDITOR','BEAT','LIVE','GUI','FB')):
             target=out/(name+'.COM')
-            run(['ca65','-I',root/'sdk','-D','PD_SERVICE='+str(dict(EDITOR=226,BEAT=227,LIVE=228,GUI=229)[service]),root/'atari/studio.s','-o',obj],check=True)
+            run(['ca65','-I',root/'sdk','-D','PD_SERVICE='+str(dict(EDITOR=226,BEAT=227,LIVE=228,GUI=229,FB=240)[service]),root/'atari/studio.s','-o',obj],check=True)
             run(['ld65','-t','none','-o',target,obj],check=True)
             yield target
 if __name__=='__main__':

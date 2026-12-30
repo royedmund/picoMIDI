@@ -9,7 +9,7 @@ static const uiEntry apps[]={
 #undef APP
 };
 enum { APP_COUNT=sizeof apps/sizeof apps[0], GROUP=600, CHOICE=700, OPEN_APP=800 };
-static const char *groups[]={"Studio","Keyboard","GAIA","Network","System"};
+static const char *groups[]={"Studio","Keyboard","Synth","Network","System"};
 typedef struct {int index,launch;bool confirm;} uiDesktop;
 static inline void deskKey(uiDesktop *d,int k){
     if(!k||d->launch)return;
@@ -25,8 +25,10 @@ static inline void deskKey(uiDesktop *d,int k){
     if(k==30||k=='+')k=GROUP+(g+4)%5;
     if(k==31||k=='*'||k==127||k==9)k=GROUP+(g+1)%5;
     if(k>=GROUP&&k<GROUP+5)for(i=0;i<APP_COUNT&&apps[i].group!=k-GROUP;i++){}
-    if((k=='-'||k==28)&&i&&apps[i-1].group==g)i--;
-    if((k=='='||k==29)&&i+1<APP_COUNT&&apps[i+1].group==g)i++;
+    // App IDs are append-only, so groups need not be contiguous.
+    int step=(k=='-'||k==28)?-1:(k=='='||k==29)?1:0;
+    if(step)for(int j=i+step;j>=0&&j<APP_COUNT;j+=step)
+        if(apps[j].group==g){i=j;break;}
     if(i<APP_COUNT)d->index=i;
 }
 static inline void deskPaint(Gui *g,const uiDesktop *d){

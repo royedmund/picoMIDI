@@ -92,7 +92,7 @@ def wifi_row(a, buf, screen, full):
 
 def studio(a, dst, service, key, toggle):
     """Emit a single Studio request. Alternate toggle between 8 and 0."""
-    if service not in (226, 227, 228, 229, 230) or toggle not in (8, 0):
+    if service not in (226, 227, 228, 229, 230, 240) or toggle not in (8, 0):
         raise ValueError("Studio service or retry bit")
     fields(a, [(10, key), (11, service | toggle)])
     transfer(a, dst, 5, command=120, size=64)
@@ -100,7 +100,7 @@ def studio(a, dst, service, key, toggle):
 
 def pad(a, dst, app):
     """One panel poll. Use an apps.def ID or zero to acknowledge and close."""
-    if not 0 <= app <= 44:
+    if not 0 <= app <= 45:
         raise ValueError("Unknown application")
     fields(a, [(10, app), (11, 231)])
     transfer(a, dst, 3, command=120, size=64)

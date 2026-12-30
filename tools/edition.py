@@ -13,7 +13,7 @@ import desktop
 layout={k:[] for k in ('MUSIC','TOOLS','COMMS','VGA')}
 for folder,name in desktop.paths():
     stem=name[:-4]
-    if stem not in ('MIDIBEAT','MIDIEDIT','MIDILIVE','VGAGUI','BOXES'):
+    if stem not in ('MIDIBEAT','MIDIEDIT','MIDILIVE','VGAGUI','AXFB01','BOXES'):
         layout[folder].append('TERM30' if stem=='VT200' else stem)
 
 def listing(source):
