@@ -1,6 +1,6 @@
 # AXFB01 · First-generation Axiom 25 and Yamaha FB-01
 
-Development preview for the Axiom with **Advanced**, B1–B8 and C14–C21.
+Development preview 0.9.15 for the Axiom with **Advanced**, B1–B8 and C14–C21.
 Run D2:>MUSIC>AXFB01.COM or open DESK → Synth → AXFB01.
 Use the matching firmware and D2 applications from the same branch build.
 The archived 0.9.14 firmware lacks this service. Keep your current SD image

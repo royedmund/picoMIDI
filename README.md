@@ -1,6 +1,6 @@
 # picoMIDI · Atari XE and XEGS
 
-[AXFB01 development preview · Axiom 25 and Yamaha FB-01](sdk/AXFB01.md) requires a matching branch build.
+[AXFB01 0.9.15 development preview · Axiom 25 and Yamaha FB-01](sdk/AXFB01.md) requires a matching branch build.
 
 [Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
@@ -35,7 +35,7 @@ With all power removed, set **IN RX 05, OUT 1 TX 04, OUT 2 TX 08**. Leave the J1
 | VGA | GP10 red, GP11 green, GP12 blue, GP14 VS, GP15 HS |
 | SPI0 SD | GP16 MISO, GP17 CS, GP18 SCK, GP19 MOSI |
 
-The 0.9.4 wiring sheets still apply. Expect the new firmware banner to show 0.9.14. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
+The 0.9.4 wiring sheets still apply. The AXFB01 branch targets 0.9.15. The archived release is 0.9.14. The [setup guide](docs/Build-guide.md) includes module voltage checks and the power sequence.
 
 ## Use the system
 
