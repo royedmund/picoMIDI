@@ -1,5 +1,7 @@
 # picoMIDI · Atari XE and XEGS
 
+[Axiom 25 and Roland SC-55](sdk/Axiom-SC55.md) · Open MIDILIVE and press Z for live keys, eight drums and eight knobs. Requires matching Pico firmware.
+
 [AXFB01 0.9.18 live preview](sdk/AXFB01.md) loads an Axiom mapping and sends the FB-01 kit on launch. Save Yamaha edits first. Use the bundled DESK for this build.
 
 > **DESK recovery notice** — The original 0.9.14–0.9.16 launcher can truncate selected programs. Before launching anything, install the [corrected DESK.COM](firmware/0.9.16/desk-fix/DESK.COM) in D2:>TOOLS. Restore affected programs from clean copies or use a corrected factory image on a spare card. Back up all four drives first. The firmware alone cannot fix this.
@@ -7,14 +9,6 @@
 [BW-DOS 1.5 Atari memory map](sdk/Memory-map.md) · [Setup and schematics](docs/Build-guide.md) · [Disk and terminal guide](docs/Distribution.md) · [Atari BASIC and ca65 SDK](sdk/README.md) · [Earlier 0.9.6 build results](https://github.com/royedmund/picoMIDI/actions/runs/52266516244)
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
-
-## MidiMuso development setup
-
-Keep the existing Pico 2 W and MidiMuso board wiring and jumper positions. Use the [shared VGA and mouse controls](sdk/VGA-GUI.md) at 640 × 480 in eight colours. Reserve USB host for the HID mouse and keep Atari keyboard input over SIO.
-
-Use the board’s DIN ports for MIDI at 31,250 baud. MIDI IN uses GP5 (UART1 RX). Both OUT 1 and OUT 2 select GP4 (UART1 TX), so both sockets carry the same MIDI stream. Use MIDI channels to address instruments sharing that stream. Both outputs passed [DINCHECK](demo/dincheck/) loopback individually.
-
-Direct Yamaha FB-01 testing is paused. The Roland SC-55 THRU route passed the bench test. No board modification is required for ongoing development.
 
 ## 0.9.16 · Atari application update
 

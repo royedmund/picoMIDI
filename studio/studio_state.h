@@ -33,7 +33,7 @@ typedef struct {
     uint64_t last,remain,usb_due;
     uint8_t controls[8],slider,lastnote;
     uint8_t fifo[512],bars[16];
-    bool monitoring,playing,record,dirty,browser,changed,undo,loop;
+    bool sc,sc_custom,monitoring,playing,record,dirty,browser,changed,undo,loop;
     uint16_t backing; // GM channels actually sounded since the last stop
     char name[13];const char *msg;
 } Studio;

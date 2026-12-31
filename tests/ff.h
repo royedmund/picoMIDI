@@ -13,9 +13,14 @@ static int f_mkdir(const char*p){return strcmp(p,"0:/MIDI");}
 static int f_opendir(DIR*d,const char*p){*d=0;return f_mkdir(p);}
 static int f_readdir(DIR*d,FILINFO*i){strcpy(i->fname,(*d)++?"":"EDIT0001.MID");return 0;}
 #define f_closedir(d) 0
-static unsigned sizes[3];static uint8_t cfg[3][56];
+static unsigned sizes[5];static uint8_t cfg[5][56];
 static int f_open(FIL*f,const char*p,int mode){
     f->offset=0;f->slot=0;
+    if(!strcmp(p,"0:/AXSC55A.CFG")||!strcmp(p,"0:/AXSC55B.CFG")){
+        f->slot=p[9]=='A'?3:4;
+        if(mode==FA_READ)return !sizes[f->slot];
+        return mode!=(FA_CREATE_ALWAYS|FA_WRITE);
+    }
     if(!strcmp(p,"0:/AXFB01A.CFG")||!strcmp(p,"0:/AXFB01B.CFG")){
         f->slot=p[9]=='A'?1:2;
         if(mode==FA_READ)return !sizes[f->slot];

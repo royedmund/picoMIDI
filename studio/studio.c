@@ -106,7 +106,7 @@ static void emit(int st,int a,int b){
     }
     if(s->service==PD_TRACK)return;
     if((st>>4)==9&&b){s->bars[beat()?lane(a):(st&15)]=(b+15)/16;s->lastnote=a;}
-    if(live()&&(st&15)==s->ch&&(st>>4)==11){
+    if(live()&&!s->sc&&(st&15)==s->ch&&(st>>4)==11){
         for(int i=0;i<8;i++)if(a==control_id[i]){s->controls[i]=b;s->dirty=true;}
     }
 }
@@ -160,6 +160,7 @@ static void event_out(Event e){
     }
 }
 static void setup_view(void);
+static void sc_input(Event);
 #include "track_transport.inc"
 // Advance in microseconds times PPQN. Carry fractional ticks across calls
 // and tempo boundaries. This runs even during the 64-byte SIO reply.
@@ -197,6 +198,7 @@ void studio_tick(void){
         if(b[i]<8||b[i]>14)continue;
         Event e={s->play,b[i+1],b[i+2],b[i+3],0};
         if(beat()&&!rd_note(e.st,e.a))continue;
+        if(s->sc){sc_input(e);continue;}
         if(live())e.st=(e.st&240)|s->ch;
         if(!s->playing&&!s->browser){event_out(e);if(live())s->dirty=true;}
         if(s->record){
@@ -278,11 +280,14 @@ static void page(int n){
 }
 static void text(int,int,int,const char *,...);
 static const char *state(void);
+#include "sc55.inc"
 #include "track_ui.inc"
 static void action(int k){
     if(!k)return;
     if(k==127)k=FILES; // Atari K: Tab and SDK Tab
     int previous=s->confirm;s->confirm=0;s->dirty=true;
+    if(s->sc){sc_action(k);return;}
+    if(live()&&k=='Z'){sc_start();return;}
     if(axfb()){fb_action(k,previous);return;}
     Library *l=&s->files;Song *a=song();
     if(k==STOP||(k==PLAY&&(s->playing||s->record))){message("Stopped");stop();return;}
@@ -396,10 +401,12 @@ static void text(int x,int y,int c,const char *fmt,...){
 }
 static const char *state(void){return s->record?"REC":s->playing?"PLAY":"STOP";}
 #include "fbview.inc"
+#include "scview.inc"
 static void draw(void){
     if(tracking()){mt_draw();return;}
     Gui *g=&s->g;Song *a=song();g->count=0;
     box(g,0,0,640,480,0);box(g,0,0,640,24,4);
+    if(s->sc){sc_draw(g);return;}
     if(axfb()){fb_draw(g);return;}
     text(8,4,7,"picoMIDI   /   %s    %s%s",title(),s->name,s->changed?" *":"");
     text(464,4,7,"%s   %4d / 1536",state(),a->n);
@@ -471,7 +478,7 @@ static void draw(void){
         else text(494,172,7,"CC 74      %03d",s->cc);
         text(494,193,6,"PPQN     %5d",a->ppq);
         }else{
-            text(494,121,6,"DIN OUT 1");
+            uiButton(g,(Hit){494,109,137,28,'Z'},"Z Axiom SC-55",3);
             text(494,148,7,"1 - 8 select");
             text(494,170,7,"F V adjust");
         }
@@ -495,6 +502,13 @@ static void draw(void){
 static void control(uiAction a){
     int k=a.key;
     bool wheel=a.raw.id==UIEVT_MOUSEWHEEL;
+    if(s->sc){
+        if(k>=SLIDER&&k<SLIDER+8){
+            int i=k-SLIDER;
+            if(!s->fb.learn)sc_set(i,s->controls[i]+a.value);
+        }else if(!wheel)sc_action(k);
+        return;
+    }
     if(tracking()&&k==MT_STEPS){
         if(s->playing||s->record)return;
         if(wheel)action(a.value>0?'+':'*');
@@ -627,7 +641,7 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
     if(service!=(unsigned)s->service)return false;
     studio_tick();
 
-    if(axfb()&&s->fb.save){
+    if((axfb()||s->sc)&&s->fb.save){
         s->fb.save=false;
         s->fb.loaded=sd_call(SD_FB_SAVE,0);
         message(s->fb.loaded?"Mapping saved and verified":"SD error / map in RAM only");
@@ -640,7 +654,7 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
     }else if(key==27){pd_init(p,service,0,PD_EXIT);close_session();return true;}
     if(s->lastcmd!=(int)(id*256+key)){
         s->lastcmd=id*256+key;
-        if(key=='H'&&!s->playing&&!s->record){
+        if(key=='H'&&!s->sc&&!s->playing&&!s->record){
             bool target=!s->g.wide;
             uint32_t *fb=studio_switch(target);
             if(!fb){target=false;fb=studio_switch(false);}
@@ -684,6 +698,7 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
 
     int r=s->row++;s->row%=24;
     char t[48]={0};
+    if(s->sc){sc_panel(p,r);return true;}
     if(axfb()){fb_panel(p,r);return true;}
     if(beat()){
         if(!r)snprintf(t,sizeof t," MIDIBEAT / RD-6    CH 10    %s",state());
@@ -716,7 +731,7 @@ static bool handle(unsigned id,unsigned key,uint8_t *p,Studio *initial){
         int i=r-4;snprintf(t,sizeof t,"%c%02d     %03d      %s",s->ch==i?'>':' ',i+1,s->program[i]+1,s->mute&(1<<i)?"MUTE":"ON");
     }
     if(r==20)snprintf(t,sizeof t," %.38s",s->msg);
-    if(r==21)strcpy(t,live()?" 1-8 control    < > change":" - = pitch   + * time   J K page");
+    if(r==21)strcpy(t,live()?" Z Axiom SC-55  1-8 control  < > change":" - = pitch   + * time   J K page");
     if(r==22)strcpy(t," B C channel  O P patch  M mute");
     if(r==23)strcpy(t," X stop  W save  TAB files  ESC quit");
     pd_init(p,service,r,PD_ACTIVITY);pd_text(p,t,!r||r==3||r==s->ch+4);

@@ -219,7 +219,10 @@ typedef struct {
     uint32_t check;
 } FbProfile;
 _Static_assert(sizeof(FbProfile)==56,"FB map size");
-static const char *const fb_path[]={"0:/AXFB01A.CFG","0:/AXFB01B.CFG"};
+static const char *fb_path(int slot){
+    if(s->sc)return slot?"0:/AXSC55B.CFG":"0:/AXSC55A.CFG";
+    return slot?"0:/AXFB01B.CFG":"0:/AXFB01A.CFG";
+}
 static uint32_t fb_check(const FbProfile *p){
     const uint8_t *bytes=(const uint8_t*)p;
     uint32_t h=2166136261u;
@@ -228,7 +231,7 @@ static uint32_t fb_check(const FbProfile *p){
 }
 static bool fb_read(int slot,FbProfile *p){
     FIL *f=&s->files.f;
-    if(f_open(f,fb_path[slot],FA_READ)!=FR_OK)return false;
+    if(f_open(f,fb_path(slot),FA_READ)!=FR_OK)return false;
     UINT n=0;
     bool ok=f_size(f)==sizeof *p&&f_read(f,p,sizeof *p,&n)==FR_OK&&n==sizeof *p;
     if(f_close(f)!=FR_OK||!ok||p->magic!=0x31424641||p->check!=fb_check(p))return false;
@@ -254,7 +257,7 @@ static bool fb_profile(bool save){
     memcpy(next.map,s->fb.map,sizeof next.map);
     next.check=fb_check(&next);
     FIL *f=&s->files.f;
-    if(f_open(f,fb_path[slot],FA_CREATE_ALWAYS|FA_WRITE)!=FR_OK)return false;
+    if(f_open(f,fb_path(slot),FA_CREATE_ALWAYS|FA_WRITE)!=FR_OK)return false;
     UINT n=0;
     bool ok=f_write(f,&next,sizeof next,&n)==FR_OK&&n==sizeof next&&f_sync(f)==FR_OK;
     return f_close(f)==FR_OK&&ok&&fb_read(slot,&a)&&!memcmp(&a,&next,sizeof a);
