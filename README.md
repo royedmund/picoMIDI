@@ -8,6 +8,14 @@
 
 The Atari runs BW-DOS, accepts keyboard input and displays local graphics. A Pico 2 W serves four drives over SIO, plays SD files over Midimuso DIN, handles Wi-Fi terminals and drives an independent 640 × 480 eight-colour VGA display.
 
+## MidiMuso development setup
+
+Keep the existing Pico 2 W and MidiMuso board wiring and jumper positions. Use the [shared VGA and mouse controls](sdk/VGA-GUI.md) at 640 × 480 in eight colours. Reserve USB host for the HID mouse and keep Atari keyboard input over SIO.
+
+Use the board’s DIN ports for MIDI at 31,250 baud. MIDI IN uses GP5 (UART1 RX). Both OUT 1 and OUT 2 select GP4 (UART1 TX), so both sockets carry the same MIDI stream. Use MIDI channels to address instruments sharing that stream. Both outputs passed [DINCHECK](demo/dincheck/) loopback individually.
+
+Direct Yamaha FB-01 testing is paused. The Roland SC-55 THRU route passed the bench test. No board modification is required for ongoing development.
+
 ## 0.9.16 · Atari application update
 
 [SDK coverage, downloads and installation](sdk/Applications.md). With the corrected DESK installed, only RMTMIDI and VGA8DIAG need replacing. RMTMIDI plays the visible tracker page over DIN. VGA8DIAG now checks the 0.9.16 firmware ID.
